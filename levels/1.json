@@ -82,7 +82,6 @@
     {"type": "walker", "x": 99, "y": 28, "dir": 1},
     {"type": "turtle", "x": 72, "y": 28, "dir": -1},
     {"type": "turtle", "x": 105, "y": 28, "dir": -1},
-    {"type": "health", "x": 68, "y": 24},
     {"type": "coin", "x": 29, "y": 24},
     {"type": "coin", "x": 30, "y": 24},
     {"type": "coin", "x": 31, "y": 24},

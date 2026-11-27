@@ -54,7 +54,8 @@ coins, one per level: the one in level 1 makes him grow to 1.5x with a short
 sparkly effect (the world goes on, the hero hangs still and cannot be hurt).
 While big, an enemy hit only shrinks him back instead of costing his life;
 dying another way (a pit, the clock) also leaves him small. The one in
-level 2 gives the shotgun back for good. Both carry into later levels and are
+level 2 restores your size if you're small or gives you the shotgun for good
+if you're already big. Both powers carry into later levels and are
 saved; each bowl is also worth 1000 points. A big hero breaks brick blocks (terrain
 ID 3) by jumping into them from below, for 50 points.
 

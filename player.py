@@ -197,12 +197,13 @@ class Player(pygame.sprite.Sprite):
         self.vec_pos.update(rect.center)
 
     def drink_kimiz(self, power, where):
-        """A kimiz bowl: "big" makes the hero grow, "gun" gives him the shotgun."""
+        """Grow a small hero first. A gun bowl arms a hero who is already big."""
         game_stats["score"] += 1000
         text, colour = "Kımız: +1000", (255, 246, 220)
-        if power == "big" and not self.is_big:
+        if not self.is_big and power in ("big", "gun"):
             set_power("big", True)
             self.grow_timer = GROW_TICKS
+            self.shrink_timer = 0
             self.velocity_x = self.velocity_y = 0
             self.invulnerable_timer = max(self.invulnerable_timer, GROW_TICKS + 60)
             text, colour = "Kımız içtin, büyüdün!", (255, 200, 225)
@@ -269,6 +270,7 @@ class Player(pygame.sprite.Sprite):
         """A hit while big costs the size instead of the life."""
         set_power("big", False)
         self.resize(1.0)
+        self.scale = 1.0
         self.shrink_timer = SHRINK_TICKS
         self.invulnerable_timer = 120
         self.hurt_timer = 18

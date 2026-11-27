@@ -71,6 +71,19 @@ class LevelTestCase(unittest.TestCase):
             self.player.check_enemy_collisions()
 
 
+class TunnelTest(LevelTestCase):
+    def test_tunnel_enters_from_either_side_and_exits_in_middle(self):
+        source, destination = self.game_level.tunnels[1]
+        self.assertEqual(source.size, (3 * TILESIZE, TILESIZE))
+        col = source.centerx // TILESIZE
+        row = source.bottom // TILESIZE
+        for side in (-1, 1):
+            with self.subTest(side=side):
+                self.put_player(col + side, row)
+                self.assertTrue(self.game_level.try_enter_tunnel(self.player))
+                self.assertEqual(self.player.base_player_rect.midbottom, destination.midbottom)
+
+
 class ShopTest(LevelTestCase):
     level = 2
 
@@ -289,7 +302,7 @@ class KimizTest(KimizBase):
 
     def test_a_hit_while_big_only_shrinks(self):
         from enemy import WalkingEnemy
-        from player import GROW_TICKS
+        from player import GROW_TICKS, SHRINK_TICKS
         p = self.player
         self.drink("big")
         self.step(GROW_TICKS + 2)
@@ -308,15 +321,24 @@ class KimizTest(KimizBase):
         self.assertNotIn("big", game_stats.get("powers", []))
         self.assertGreater(p.invulnerable_timer, 0)
         self.assertTrue(goose.alive())
+        goose.kill()
+        self.step(SHRINK_TICKS + 1)
+        self.assertEqual(p.image.get_height(), 64)
+        self.drink("gun")
+        self.step(GROW_TICKS + 2)
+        self.assertTrue(p.is_big)
+        self.assertFalse(p.has_gun)
 
     def test_gun_bowl_gives_the_shotgun(self):
-        from player import hero_frames
+        from player import BIG_SCALE, GROW_TICKS, hero_frames
         p = self.player
+        self.drink("big")
+        self.step(GROW_TICKS + 2)
         self.drink("gun")
         self.assertTrue(p.has_gun)
         p.invulnerable_timer = 0  # no blinking copy of the frame
         self.step()
-        armed, _ = hero_frames(True, 1.0)
+        armed, _ = hero_frames(True, BIG_SCALE)
         self.assertIn(p.image, armed[p.anim_name])
         p.is_shooting = True
         self.assertTrue(p.shoot())
@@ -326,9 +348,14 @@ class KimizTest(KimizBase):
         self.drink("big")
         self.step(GROW_TICKS + 2)
         checkpoint = self.game_level.checkpoints[0]
+        self.player.get_damage(self.player.health)
         self.player.respawn(checkpoint.rect.midbottom)
         self.assertFalse(self.player.is_big)
         self.assertNotIn("big", game_stats.get("powers", []))
+        self.drink("gun")
+        self.step(GROW_TICKS + 2)
+        self.assertTrue(self.player.is_big)
+        self.assertFalse(self.player.has_gun)
 
 
 if __name__ == "__main__":

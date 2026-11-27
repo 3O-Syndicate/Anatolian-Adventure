@@ -6,6 +6,7 @@ from enemy import WalkingEnemy, TurtleEnemy, GoblinEnemy
 from settings import WIDTH, HEIGHT, TILESIZE, BEADS_NEEDED, game_stats, import_folder
 from terrain import TileTextures
 from shop import Shop, load_shop_image, shop_rect
+from tunnel import load_tunnel_image, tunnel_rect
 from ui import FloatingText
 import level_format
 import globals as G
@@ -209,7 +210,6 @@ class GameLevel:
         self.background = tuple(level["background"])
         self.floor = pygame.Surface(size, pygame.SRCALPHA)
         textures = self.textures = TileTextures()
-        tunnel_markers = {}
         G.obstacles_group.empty()
         for row, line in enumerate(level["terrain"]):
             for col, char in enumerate(line):
@@ -277,14 +277,15 @@ class GameLevel:
                 self.hint_signs.append(self.npc)  # drawn with the hint bubbles
             elif kind == "tunnel":
                 tunnel_cells.setdefault(entity["pair"], []).append(
-                    pygame.Rect(pos, (TILESIZE, TILESIZE)))
+                    tunnel_rect(entity))
 
         errors = [f"Tunnel pair {pair}: expected 2 mouths, found {len(cells)} at "
-                  f"{[(c.x // TILESIZE, c.y // TILESIZE) for c in cells]}"
+                  f"{[(c.centerx // TILESIZE, c.y // TILESIZE) for c in cells]}"
                   for pair, cells in tunnel_cells.items() if len(cells) != 2]
         if errors:
             raise ValueError(f"Invalid tunnels in level {level_num}:\n" + "\n".join(errors))
         self.tunnels = {pair: tuple(cells) for pair, cells in tunnel_cells.items()}
+        self.tunnel_image = load_tunnel_image() if self.tunnels else None
 
     def render_decor(self, level, layer, size):
         """One decor layer drawn onto a transparent surface; None when it is empty."""
@@ -321,8 +322,7 @@ class GameLevel:
     def try_enter_tunnel(self, player):
         """Enter a mouth while standing on the floor immediately beneath it.
 
-        Mouth markers occupy empty space, not solid tiles. Centering the player
-        over the marker prevents their wide sprite from entering a nearby mouth.
+        The player's center must be within the three-tile mouth.
         """
         if not player.on_ground or player.health <= 0:
             return False
@@ -403,6 +403,9 @@ class GameLevel:
             G.screen.blit(self.decor_back, -draw_offset)
         G.screen.blit(self.floor, -draw_offset)
         self.shop.draw_world(G.screen, draw_offset)
+        for mouths in self.tunnels.values():
+            for mouth in mouths:
+                G.screen.blit(self.tunnel_image, pygame.Vector2(mouth.topleft) - draw_offset)
         texts = []
         for sprite in G.all_sprites_group:
             if isinstance(sprite, FloatingText):

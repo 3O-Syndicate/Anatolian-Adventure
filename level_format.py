@@ -17,9 +17,10 @@ A level is a dict:
                 corner stands in; layer "back" is drawn behind the terrain,
                 "front" in front of the player. Decor never collides.
     entities    [{"type": "walker", "x": 10, "y": 20, "dir": -1}, ...]
-                one tile each, see ENTITY_TYPES. Extra keys per type:
+                (x, y) is the anchor tile, see ENTITY_TYPES. Extra keys per type:
                   walker/turtle/goblin  dir: -1 starts walking left, 1 right
-                  tunnel         pair: two tunnels with the same pair connect
+                  tunnel         three tiles wide, anchored at the middle tile;
+                                 pair: two tunnels with the same pair connect
                   chest          item: one of CHEST_ITEMS
                   hint           text: the tip shown on the sign
                   kimiz          power: one of POWERS ("big" grows the hero,

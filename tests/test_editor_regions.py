@@ -20,6 +20,19 @@ class RegionTest(unittest.TestCase):
     def tearDownClass(cls):
         pygame.quit()
 
+    def test_tunnel_placement_uses_middle_tile(self):
+        editor = Editor(1, self.screen)
+        editor.tab = "entity"
+        editor.selected["entity"] = "tunnel"
+        editor.place_entity(5, 3)
+        tunnel = editor.entity_at(5, 3)
+        self.assertEqual(editor.art.entity_rect(tunnel),
+                         pygame.Rect(4 * TILESIZE, 3 * TILESIZE, 3 * TILESIZE, TILESIZE))
+        for col in (4, 5, 6):
+            self.assertIs(editor.entity_under((col, 3)), tunnel)
+        editor.place_entity(0, 3)
+        self.assertIsNone(editor.entity_at(0, 3))
+
     def test_shift_each_map_right(self):
         for number in range(3):
             with self.subTest(level=number):

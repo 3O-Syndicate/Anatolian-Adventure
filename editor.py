@@ -43,6 +43,7 @@ import level_format
 from settings import TILESIZE, TERRAIN_TEXTURES
 from terrain import TileTextures
 from shop import load_shop_image, shop_rect
+from tunnel import load_tunnel_image, tunnel_rect
 
 SCREEN_W, SCREEN_H = 1280, 720
 PANEL_W = 270
@@ -97,7 +98,7 @@ class Art:
             "coin": (load_image("items/coin/0.png"), "center"),
             "bead": (load_image("items/bead/0.png"), "center"),
             "kimiz": (load_image("items/kimiz/0.png"), "center"),
-            "tunnel": (None, "center"),
+            "tunnel": (load_tunnel_image(), "center"),
             "checkpoint": (load_image("objects/checkpoint/1.png"), "bottomleft"),
             "goal": (load_image("objects/goal/0.png"), "bottomleft"),
             "chest": (load_image("objects/chest/0.png"), "midbottom"),
@@ -128,6 +129,8 @@ class Art:
 
     def entity_rect(self, entity):
         """World rectangle an entity is drawn in (also used to pick it)."""
+        if entity["type"] == "tunnel":
+            return tunnel_rect(entity)
         image, placement = self.entities[entity["type"]]
         cell = pygame.Rect(entity["x"] * TILESIZE, entity["y"] * TILESIZE, TILESIZE, TILESIZE)
         size = image.get_size() if image else (TILESIZE, TILESIZE)
@@ -402,6 +405,9 @@ class Editor:
 
     def place_entity(self, col, row):
         kind = self.selected["entity"]
+        if kind == "tunnel" and not 0 < col < self.level["width"] - 1:
+            self.message = "Tünel için 3 yatay kare gerekli"
+            return
         entities = self.level["entities"]
         old = self.entity_at(col, row)
         if old is not None:
@@ -824,9 +830,10 @@ class Editor:
         hue = (pair * 67) % 360
         colour = pygame.Color(0)
         colour.hsva = (hue, 70, 95, 100)
-        pygame.draw.rect(self.screen, colour, rect.inflate(-4, -4), border_radius=4)
-        pygame.draw.rect(self.screen, (20, 20, 30), rect.inflate(-4, -4), 2, border_radius=4)
-        label = self.font.render(f"T{pair}", True, (20, 20, 30))
+        image = self.art.entities["tunnel"][0]
+        self.screen.blit(pygame.transform.scale(image, rect.size), rect)
+        pygame.draw.rect(self.screen, colour, rect, 2, border_radius=4)
+        label = self.font.render(f"T{pair}", True, colour, UI_BG)
         self.screen.blit(label, label.get_rect(center=rect.center))
 
     def draw_grid(self, world):
@@ -872,6 +879,10 @@ class Editor:
             ghost = self.art.scaled(("ghost",) + self.ghost_key(), ghost, self.zoom).copy()
             ghost.set_alpha(140)
             self.screen.blit(ghost, self.screen_rect(world))
+        if self.tab == "entity" and self.selected["entity"] == "tunnel":
+            fits = 0 < cell[0] < self.level["width"] - 1
+            pygame.draw.rect(self.screen, UI_ACCENT if fits else (255, 80, 80),
+                             self.screen_rect(world), 2)
         pygame.draw.rect(self.screen, UI_ACCENT, self.screen_rect(tile), 1)
 
     def ghost_key(self):
@@ -950,13 +961,13 @@ class Editor:
             rect = pygame.Rect(x + (i % 4) * 60, y + (i // 4) * (cell + 16), cell, cell)
             selected = self.selected[self.tab] == key
             pygame.draw.rect(self.screen, UI_BOX, rect, border_radius=3)
-            if image is not None:
+            if self.tab == "entity" and key == "tunnel":
+                self.draw_tunnel(rect.inflate(-8, -36), 1)
+            elif image is not None:
                 fit = min((cell - 4) / image.get_width(), (cell - 4) / image.get_height())
                 fit = math.floor(fit) if fit >= 1 else fit
                 thumb = self.art.scaled(("thumb", self.tab, key), image, fit)
                 self.screen.blit(thumb, thumb.get_rect(center=rect.center))
-            elif self.tab == "entity" and key == "tunnel":
-                self.draw_tunnel(rect.inflate(-14, -14), 1)
             if selected:
                 pygame.draw.rect(self.screen, UI_ACCENT, rect, 2, border_radius=3)
             name = self.font.render(label[:8], True, UI_TEXT if selected else UI_DIM)
