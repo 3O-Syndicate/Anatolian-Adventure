@@ -57,7 +57,6 @@
   ],
   "entities": [
     {"type": "tunnel", "x": 106, "y": 14, "pair": 1},
-    {"type": "player", "x": 34, "y": 19},
     {"type": "tunnel", "x": 67, "y": 21, "pair": 1},
     {"type": "walker", "x": 40, "y": 21, "dir": -1},
     {"type": "walker", "x": 48, "y": 21, "dir": -1},
@@ -87,6 +86,7 @@
     {"type": "bead", "x": 141, "y": 13},
     {"type": "bead", "x": 154, "y": 11},
     {"type": "bead", "x": 161, "y": 13},
-    {"type": "kimiz", "x": 42, "y": 18, "power": "gun"}
+    {"type": "kimiz", "x": 42, "y": 18, "power": "gun"},
+    {"type": "player", "x": 34, "y": 21}
   ]
 }

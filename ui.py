@@ -1,4 +1,6 @@
 """Display the platformer HUD (health, ammo, score, level, coins, beads) and floating text."""
+import re
+
 import pygame
 import globals as G
 from settings import *
@@ -47,6 +49,93 @@ def level_name(level):
     return "Eğitim" if level == 0 else f"Bölüm {level}"  # level 0 is the tutorial
 
 
+def keycap(key, font):
+    label = font.render(key, False, (24, 26, 36))
+    cap = pygame.Surface((max(42, label.get_width() + 20), 36), pygame.SRCALPHA)
+    pygame.draw.rect(cap, (150, 113, 69), cap.get_rect(), border_radius=5)
+    pygame.draw.rect(cap, (252, 238, 204), (0, 0, cap.get_width(), 31), border_radius=5)
+    cap.blit(label, label.get_rect(center=(cap.get_width() // 2, 15)))
+    return cap
+
+
+class TutorialDialog:
+    """A screen-space lesson. Bracketed key names are drawn as keycaps."""
+
+    INK = (24, 26, 36)
+    GOLD = (249, 207, 122)
+    PAPER = (252, 238, 204)
+
+    def __init__(self, title, text, sign_image):
+        font_path = "font/PublicPixel.ttf"
+        title_font = pygame.font.Font(font_path, 28)
+        body_font = pygame.font.Font(font_path, 20)
+        key_font = pygame.font.Font(font_path, 16)
+        width, inset, line_height = 816, 40, 52
+        rows = self.make_rows(text, body_font, key_font, width - 2 * inset)
+        height = max(288, 196 + line_height * len(rows))
+        self.panel = pygame.Surface((width, height), pygame.SRCALPHA)
+        self.rect = self.panel.get_rect(center=(WIDTH // 2, HEIGHT // 2))
+
+        pygame.draw.rect(self.panel, (110, 78, 52), self.panel.get_rect(), border_radius=10)
+        pygame.draw.rect(self.panel, self.INK, self.panel.get_rect().inflate(-4, -4), border_radius=8)
+        pygame.draw.rect(self.panel, self.GOLD, (inset, 0, 64, 4))
+        icon = pygame.transform.scale_by(sign_image, 2)
+        self.panel.blit(icon, icon.get_rect(midleft=(inset - 6, 54)))
+        title_label = title_font.render(title, False, self.GOLD)
+        self.panel.blit(title_label, title_label.get_rect(midleft=(inset + 72, 54)))
+        pygame.draw.line(self.panel, (89, 74, 65), (inset, 96), (width - inset, 96), 2)
+
+        y = (102 + height - 84 - len(rows) * line_height) // 2 + line_height // 2
+        for row in rows:
+            for surface, x in row:
+                self.panel.blit(surface, surface.get_rect(midleft=(inset + x, y)))
+            y += line_height
+
+        enter = keycap("Enter", key_font)
+        caption = key_font.render("Devam et", False, self.INK)
+        button_width = caption.get_width() + enter.get_width() + 52
+        self.button = pygame.Rect(width - inset - button_width, height - 76, button_width, 48)
+        self.button_label = caption
+        self.enter_key = enter
+        self.scrim = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
+        self.scrim.fill((12, 13, 21, 176))
+
+    @classmethod
+    def make_rows(cls, text, body_font, key_font, width):
+        rows = []
+        gap = body_font.size(" ")[0]
+        for line in text.splitlines():
+            row, x = [], 0
+            for word in re.findall(r"\[[^\[\]\n]+\]|\S+", line):
+                if word.startswith("[") and word.endswith("]"):
+                    surface = keycap(word[1:-1], key_font)
+                else:
+                    surface = body_font.render(word, False, cls.PAPER)
+                if row and x + surface.get_width() > width:
+                    rows.append(row)
+                    row, x = [], 0
+                row.append((surface, x))
+                x += surface.get_width() + gap
+            rows.append(row)
+        return rows
+
+    def dismisses(self, event):
+        if event.type == pygame.KEYDOWN:
+            return event.key in (pygame.K_RETURN, pygame.K_KP_ENTER, pygame.K_ESCAPE)
+        return (event.type == pygame.MOUSEBUTTONUP and event.button == 1
+                and self.button.move(self.rect.topleft).collidepoint(event.pos))
+
+    def draw(self, screen):
+        screen.blit(self.scrim, (0, 0))
+        screen.blit(self.panel, self.rect)
+        button = self.button.move(self.rect.topleft)
+        color = self.PAPER if button.collidepoint(pygame.mouse.get_pos()) else self.GOLD
+        pygame.draw.rect(screen, (119, 83, 48), button, border_radius=6)
+        pygame.draw.rect(screen, color, (button.x, button.y, button.w, button.h - 4), border_radius=6)
+        screen.blit(self.button_label, self.button_label.get_rect(midleft=(button.x + 18, button.centery - 2)))
+        screen.blit(self.enter_key, self.enter_key.get_rect(midright=(button.right - 14, button.centery - 1)))
+
+
 # Turkish texts use sentence case: the pixel font draws Ç Ğ İ Ö Ş Ü as small letters,
 # so all-caps words such as BÖLÜM would look broken.
 class UI:
@@ -56,6 +145,7 @@ class UI:
         self.font = font
         self.small_font = pygame.font.Font("font/PublicPixel.ttf", 10)
         self.mid_font = pygame.font.Font("font/PublicPixel.ttf", 14)
+        self.map_shortcut = self.small_font.render("[M] Harita", False, (252, 238, 204))
         G.small_font = self.small_font
 
     def display_health(self):
@@ -196,3 +286,6 @@ class UI:
         self.display_timer()
         self.display_coin()
         self.display_beads()
+        rect = self.map_shortcut.get_rect(bottomright=(WIDTH - 30, HEIGHT - 24))
+        pygame.draw.rect(G.screen, (24, 26, 36), rect.inflate(18, 12), border_radius=4)
+        G.screen.blit(self.map_shortcut, rect)

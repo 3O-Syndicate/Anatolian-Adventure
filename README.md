@@ -46,6 +46,7 @@ save is renamed to `save.json.bad` and the game starts fresh.
 | `Q` | Pour acid (after finding it in a chest) |
 | `E` or `Space` | Break the cage at the start of a level |
 | `Esc` | Pause; `Q` quits while paused |
+| `M` | Open the level map; press `M` or `Esc` to close it |
 | `Enter` / `N` | Start screen: continue the saved game / new game |
 | `P` | After game over: retry the level with what you had at its start; after the last level: play again |
 
@@ -74,8 +75,10 @@ flasks for `Q`.
 
 Each map gives you 120 seconds from the moment you leave the starting cage.
 The HUD shows the remaining seconds under the level name. Pausing and tunnel
-transitions freeze the countdown. Running out of time costs a life, and a
-checkpoint respawn or level retry starts a fresh 120 seconds.
+transitions freeze the countdown, as does opening the level map. The map shows
+your position, terrain, tunnel pairs, landmarks, and remaining pickups and
+enemies. Running out of time costs a life. A checkpoint respawn or level retry
+starts a fresh 120 seconds.
 
 Level 2 has a white shop in the valley. Stand in the centre doorway and press
 `E` to shop. The world and countdown pause. Click an offer or press `1`–`4`
@@ -92,8 +95,10 @@ run at them: stomp on them or, with the shotgun, shoot them twice.
 
 ## Levels
 
-Level 0 is the tutorial; the game moves to the next level when the goal flag
-is touched. Levels are JSON files in `levels/`, built with the map editor
+Level 0 is the tutorial. Approaching a sign opens its lesson once per attempt
+and pauses gameplay and the countdown. Press `Enter` or `Esc`, or click
+**Devam et**, to resume. The game moves to the next level when you touch the
+goal flag. Levels are JSON files in `levels/`, built with the map editor
 (`python editor.py 1`). See [levels/README.md](levels/README.md) for the
 level list, the editor's keys and the file format.
 

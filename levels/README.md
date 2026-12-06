@@ -136,8 +136,11 @@ is drawn behind the terrain, `front` in front of the player.
 | `goal` | Goal flag; touching it finishes the level | |
 | `chest` | Treasure chest, opens on touch: `shotgun` +30 ammo, `armor` a nazar bead that stops one enemy hit, `acid` 3 flasks (Q pours a puddle that dissolves enemies for 4 s) | `item`: `acid`, `shotgun` or `armor` |
 | `wallet` | Dropped wallet: +5 coins | |
-| `hint` | Sign whose text pops up in a bubble while the player is near | `text` |
+| `hint` | Sign that opens a lesson dialog in level 0 and shows a proximity bubble in other levels | `text`, optional tutorial `title` |
 | `npc` | The old man who wants 33 beads; talks in a bubble while the player is near (one, near the end of the last level) | |
+
+In level 0, put key names in square brackets, such as `[W]`, to draw them
+as keycaps. A line break starts a new line in the dialog.
 
 ## Old colour masks
 

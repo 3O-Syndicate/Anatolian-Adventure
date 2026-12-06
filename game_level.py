@@ -7,7 +7,7 @@ from settings import WIDTH, HEIGHT, TILESIZE, BEADS_NEEDED, game_stats, import_f
 from terrain import TileTextures
 from shop import Shop, load_shop_image, shop_rect
 from tunnel import load_tunnel_image, tunnel_rect
-from ui import FloatingText
+from ui import FloatingText, TutorialDialog
 import level_format
 import globals as G
 
@@ -53,15 +53,13 @@ class HintSign(pygame.sprite.Sprite):
     REACH = (TILESIZE * 4, TILESIZE * 3)
     BUBBLE_LIFT = TILESIZE * 5 // 2
 
-    def __init__(self, sign, text, cell, font):
+    def __init__(self, sign, text, cell, font=None):
         super().__init__(G.all_sprites_group)
         x, y = cell
         self.anchor = (x * TILESIZE + TILESIZE // 2, (y + 1) * TILESIZE)
         self.image = sign
         self.rect = sign.get_rect(midbottom=self.anchor)
-        self.bubble = self.make_bubble(text, font) if text else None
-        self.bubble_rect = (self.bubble.get_rect(midbottom=(self.anchor[0], self.anchor[1] - self.BUBBLE_LIFT))
-                            if self.bubble else None)
+        self.set_text(text if font else "", font)
         self.near = False
 
     @staticmethod
@@ -84,12 +82,21 @@ class HintSign(pygame.sprite.Sprite):
         self.bubble_rect = (self.bubble.get_rect(midbottom=(self.anchor[0], self.anchor[1] - self.BUBBLE_LIFT))
                             if self.bubble else None)
 
-    def update(self):
-        player = G.player
+    def is_near(self, player):
         # wait for the cage to break, so the cage prompt is the only instruction at the start
-        self.near = (player is not None and not player.is_caged
-                     and abs(player.base_player_rect.centerx - self.anchor[0]) < self.REACH[0]
-                     and abs(player.base_player_rect.bottom - self.anchor[1]) < self.REACH[1])
+        return (player is not None and not player.is_caged
+                and abs(player.base_player_rect.centerx - self.anchor[0]) < self.REACH[0]
+                and abs(player.base_player_rect.bottom - self.anchor[1]) < self.REACH[1])
+
+    def update(self):
+        self.near = self.is_near(G.player)
+
+
+class TutorialSign(HintSign):
+    def __init__(self, sign, text, cell, title):
+        super().__init__(sign, "", cell)
+        self.title = title
+        self.text = text
 
 
 class ElderNPC(HintSign):
@@ -194,6 +201,8 @@ class GameLevel:
         self.tunnels = {}
         self.decor_images = {}
         self.hint_signs = []
+        self.unread_tutorial_signs = []
+        self.tutorial_dialog = None
         self.npc = None
         self.prepare(level_num)
 
@@ -269,7 +278,14 @@ class GameLevel:
                     self.wallets.append(obj)
             elif kind == "hint":
                 sign = self.decor_image("sign") or self.placeholder((TILESIZE, TILESIZE))
-                self.hint_signs.append(HintSign(sign, entity.get("text", ""), (x, y), hint_font))
+                text = entity.get("text", "")
+                if level_num == 0:
+                    lesson = TutorialSign(sign, text, (x, y), entity.get("title", "Eğitim"))
+                    self.hint_signs.append(lesson)
+                    if text.strip():
+                        self.unread_tutorial_signs.append(lesson)
+                else:
+                    self.hint_signs.append(HintSign(sign, text, (x, y), hint_font))
             elif kind == "npc":
                 frames = (import_folder("objects/npc") if os.path.isdir("objects/npc") else []) \
                     or [self.placeholder((TILESIZE, 2 * TILESIZE))]
@@ -286,6 +302,16 @@ class GameLevel:
             raise ValueError(f"Invalid tunnels in level {level_num}:\n" + "\n".join(errors))
         self.tunnels = {pair: tuple(cells) for pair, cells in tunnel_cells.items()}
         self.tunnel_image = load_tunnel_image() if self.tunnels else None
+
+    def show_nearby_tutorial(self, player):
+        if not self.unread_tutorial_signs or self.tutorial_dialog is not None or player.health <= 0:
+            return
+        nearby = (sign for sign in self.unread_tutorial_signs if sign.is_near(player))
+        feet = pygame.Vector2(player.base_player_rect.midbottom)
+        sign = min(nearby, key=lambda sign: feet.distance_squared_to(sign.anchor), default=None)
+        if sign is not None:
+            self.tutorial_dialog = TutorialDialog(sign.title, sign.text, sign.image)
+            self.unread_tutorial_signs.remove(sign)
 
     def render_decor(self, level, layer, size):
         """One decor layer drawn onto a transparent surface; None when it is empty."""

@@ -137,6 +137,7 @@
     <Compile Include="globals.py" />
     <Compile Include="item.py" />
     <Compile Include="level_format.py" />
+    <Compile Include="level_map.py" />
     <Compile Include="main.py" />
     <Compile Include="player.py" />
     <Compile Include="save.py" />

@@ -8,6 +8,7 @@ from player import Player
 from ui import UI, level_name
 from button import Button
 from game_level import GameLevel
+from level_map import LevelMap
 from enemy import resolve_enemy_collisions
 import assets
 import save
@@ -117,6 +118,7 @@ def main():
     in_menu = saved is not None  # "continue or new game?" before anything is built
     game_level = player = ui = None
     wipe = None
+    level_map = None
     level_start = save.snapshot(game_stats)  # stats a retry after game over returns to
 
     def start_level(level_num, opening_only=False):
@@ -197,11 +199,22 @@ def main():
     while True:
         shop = game_level.shop if game_level else None
         shopping = shop is not None and shop.is_open
+        tutorial_open = game_level is not None and game_level.tutorial_dialog is not None
+        map_input = level_map is not None
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 pygame.quit()
                 sys.exit()
             if wipe is not None:
+                continue
+            if map_input:
+                if event.type == pygame.KEYDOWN and event.key in (pygame.K_m, pygame.K_ESCAPE):
+                    level_map = None
+                continue
+            if tutorial_open:
+                dialog = game_level.tutorial_dialog
+                if dialog is not None and dialog.dismisses(event):
+                    game_level.tutorial_dialog = None
                 continue
             if shop is not None and shop.is_open:
                 shop.handle_event(event, G.screen)
@@ -220,7 +233,10 @@ def main():
             elif event.type == pygame.KEYDOWN:
                 if game_active and game_level.level_completed:
                     continue
-                if game_active and not game_paused and player.is_caged and (event.key == pygame.K_e or event.key == pygame.K_SPACE):
+                if game_active and not game_paused and player.health > 0 and event.key == pygame.K_m:
+                    level_map = LevelMap(G.screen, game_level, player)
+                    map_input = True
+                elif game_active and not game_paused and player.is_caged and (event.key == pygame.K_e or event.key == pygame.K_SPACE):
                     if player.cage and not player.cage.is_broken:
                         player.cage.break_open()
                 elif game_active and event.key == pygame.K_ESCAPE:
@@ -251,8 +267,10 @@ def main():
             pass  # The wipe draws its frozen frames below.
         elif in_menu:
             display_start_menu()
+        elif level_map is not None:
+            level_map.draw(G.screen)
         elif game_active:
-            if not game_paused and wipe is None and not shopping:
+            if not game_paused and wipe is None and not shopping and not tutorial_open and not map_input:
                 if game_level.level_completed:
                     game_level.level_clear_timer += 1
                     player.update_victory()
@@ -286,6 +304,8 @@ def main():
                             game_level.time_left_ms = max(0, game_level.time_left_ms - clock.get_time())
                             if game_level.time_left_ms == 0:
                                 player.get_damage(player.health)
+                        if wipe is None:
+                            game_level.show_nearby_tutorial(player)
                 else:
                     player.update()  # death animation; the world waits for it
                 if player.death_finished and game_level.last_checkpoint is not None:
@@ -309,6 +329,8 @@ def main():
                     display_pause_screen()
                 elif game_level.shop.is_open:
                     game_level.shop.draw(G.screen)
+                elif game_level.tutorial_dialog is not None:
+                    game_level.tutorial_dialog.draw(G.screen)
                 elif wipe is None:
                     game_level.shop.draw_prompt(G.screen, player, game_level.offset)
             else:
