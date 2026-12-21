@@ -24,13 +24,21 @@ already installed in the same environment, `pip uninstall pygame` first.
 `python main.py --level 1` starts on a given level (the map editor's F5 does
 this); such runs never read or write the save.
 
+## Story
+
+A new game opens with the story crawl (`intro.py`): Prenses Ay Ben is taken
+by Sum Tin Wong's goblins, and İsmail Doğan sets out to gather the 33 beads
+of the galaktik tesbih for the village elder. `Enter`, `Space` or `Esc`
+skips it; `H` on the start screen plays it again. Runs with `--level` skip it.
+
 ## Saving
 
 The game saves when a level starts: the level, score, coins and beads.
 When a save exists the game opens on a start screen: `Enter` continues at
-the start of the saved level, `N` starts a new game. Finishing the last
-level deletes the save. The file is `%APPDATA%\AnatolianAdventure\save.json`
-on Windows (`~/.local/share/AnatolianAdventure/save.json` elsewhere; the
+the start of the saved level, `N` starts a new game (after the story) and
+`H` replays the story. Finishing the last level deletes the save. The file
+is `%APPDATA%\AnatolianAdventure\save.json` on Windows
+(`~/.local/share/AnatolianAdventure/save.json` elsewhere; the
 `ANATOLIAN_SAVE` environment variable points to another file). A damaged
 save is renamed to `save.json.bad` and the game starts fresh.
 
@@ -108,14 +116,16 @@ level list, the editor's keys and the file format.
 python -m unittest discover tests
 ```
 
-Headless checks of the save file, the level files and the goblin, bead and
-old man logic; they take about a second.
+Headless checks of the save file, the level files, the goblin, bead and
+old man logic, the story crawl and the font's Turkish capitals; they
+take a few seconds.
 
 ## Project layout
 
 | Path | Contents |
 | --- | --- |
 | `main.py` | Game loop, start screen, level flow, pause, game over and completion screens |
+| `intro.py` | The story crawl before a new game |
 | `save.py` | Local save file: write, load, checks |
 | `player.py` | Movement, shooting, kımız powers (growing, the shotgun) and their effects, items, checkpoints and respawning |
 | `enemy.py`, `bullet.py`, `acid.py`, `item.py`, `cage.py` | Enemies (goose, tortoise, goblin), projectiles, acid puddles, pickups (coins, beads, kımız), the start cage |

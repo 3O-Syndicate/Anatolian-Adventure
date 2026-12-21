@@ -1,4 +1,4 @@
-"""Run Anatolian Adventure: levels in order, saving, pause screen, game over, completion and restart."""
+"""Run Anatolian Adventure: opening crawl, levels in order, saving, pause screen, game over, completion and restart."""
 import os
 import sys
 import pygame
@@ -14,6 +14,7 @@ import assets
 import save
 from cage import Cage
 from effects import effects_group
+from intro import OpeningCrawl
 
 
 class BandWipe:
@@ -118,6 +119,7 @@ def main():
     in_menu = saved is not None  # "continue or new game?" before anything is built
     game_level = player = ui = None
     wipe = None
+    crawl = None  # the story shown before a new game, or from the start menu
     level_map = None
     level_start = save.snapshot(game_stats)  # stats a retry after game over returns to
 
@@ -132,13 +134,20 @@ def main():
             save.write(level_start)
 
     def start_new_game():
+        """Fresh stats, then the story; level 0 starts when the crawl ends (test runs skip it)."""
+        nonlocal crawl
         game_stats.pop("shop_upgrades", None)
         game_stats.pop("powers", None)
         game_stats.update(coins=0, score=0, beads=0)
-        start_level(0)
+        if test_run:
+            start_level(0)
+        else:
+            crawl = OpeningCrawl()
 
-    if not in_menu:
+    if test_run:
         start_level(game_stats["current_level"], opening_only=True)
+    elif not in_menu:
+        crawl = OpeningCrawl()  # first launch: no save yet, so the story comes first
 
     def display_start_menu():
         G.screen.fill(BLACK)
@@ -149,6 +158,7 @@ def main():
              font, WHITE, 330),
             ("Devam etmek için Enter", font, YELLOW, 430),
             ("Yeni oyun için N", font, WHITE, 480),
+            ("Hikâyeyi izlemek için H", font, WHITE, 530),
         ):
             surface = text_font.render(text, True, color)
             G.screen.blit(surface, surface.get_rect(center=(WIDTH // 2, y)))
@@ -197,6 +207,10 @@ def main():
             G.screen.blit(surface, surface.get_rect(center=(WIDTH // 2, y)))
 
     while True:
+        if crawl is not None and crawl.finished:
+            crawl = None
+            if not in_menu:
+                start_level(0, opening_only=True)
         shop = game_level.shop if game_level else None
         shopping = shop is not None and shop.is_open
         tutorial_open = game_level is not None and game_level.tutorial_dialog is not None
@@ -205,6 +219,9 @@ def main():
             if event.type == pygame.QUIT:
                 pygame.quit()
                 sys.exit()
+            if crawl is not None:
+                crawl.handle_event(event)
+                continue
             if wipe is not None:
                 continue
             if map_input:
@@ -230,6 +247,8 @@ def main():
                     save.clear()
                     start_new_game()
                     in_menu = False
+                elif event.key == pygame.K_h:
+                    crawl = OpeningCrawl()  # back to this menu when it ends
             elif event.type == pygame.KEYDOWN:
                 if game_active and game_level.level_completed:
                     continue
@@ -263,7 +282,10 @@ def main():
                     game_finished = False
                     assets.play_bgm()
 
-        if wipe is not None and wipe.incoming is not None:
+        if crawl is not None:
+            crawl.update(clock.get_time())
+            crawl.draw(G.screen)
+        elif wipe is not None and wipe.incoming is not None:
             pass  # The wipe draws its frozen frames below.
         elif in_menu:
             display_start_menu()
