@@ -17,6 +17,10 @@ python art/props/props_sprite.py
 Both need Pillow and numpy. Previews go to `art/hero/out/` and
 `art/props/out/` (not committed).
 
+`art/turkish_capitals.py` redraws Ç Ğ İ Ö Ş Ü in `font/PublicPixel.ttf`
+(CC0): the original squeezed them into lowercase size. It needs fontTools
+and edits the font in place; running it again changes nothing.
+
 `art/pixelkit.py` holds what they share: the colour ramps, the light
 direction, shaded shapes (ellipse, capsule, polygon) and the dark outline.
 Using it for new sprites keeps them in the same style.
