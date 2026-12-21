@@ -32,8 +32,8 @@ STORY = (
     "Wong'un kalesine giden yolu yalnızca bir şey açabilir: yıldız tozundan "
     "dövülmüş GALAKTİK TESBİH. Ama tesbihin 33 altın boncuğu dağlara, "
     "mağaralara ve yerin altına saçılmıştır.",
-    "Köyün Dedesi tek bir şey söyler: \"33 boncuğu getir evlat. Gerisini "
-    "tesbih halleder.\"",
+    "Köyün bilgesi NASREDDİN HOCA tek bir şey söyler: \"33 boncuğu getir evlat. "
+    "Gerisini tesbih halleder.\"",
     "Atletini giyen İsmail cebindeki son liralarla yola çıkar. Önünde goblinler, "
     "karanlık mağaralar ve kıyameti bekleyen bir galaksi vardır.",
     "Bir de her gece rüyasında kendisine seslenen bir prenses…",

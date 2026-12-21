@@ -28,8 +28,8 @@ this); such runs never read or write the save.
 
 A new game opens with the story crawl (`intro.py`): Prenses Ay Ben is taken
 by Sum Tin Wong's goblins, and İsmail Doğan sets out to gather the 33 beads
-of the galaktik tesbih for the village elder. `Enter`, `Space` or `Esc`
-skips it; `H` on the start screen plays it again. Runs with `--level` skip it.
+of the galaktik tesbih for Nasreddin Hoca. `Enter`, `Space` or `Esc` skips
+it; `H` on the start screen plays it again. Runs with `--level` skip it.
 
 ## Saving
 
@@ -72,7 +72,7 @@ Little touches: a stomped or shot goose bursts into feathers, coins and beads
 twinkle when picked up, the timer pops in red and the screen edges pulse
 through the last ten seconds, the ERDAL BAKKAL sign flickers like neon and the
 nazar on its door swings (harder when you run past), the hero raises a kımız
-bowl at the goal flag, and once the 33 beads are back the old man's tesbih
+bowl at the goal flag, and once the 33 beads are back Nasreddin Hoca's tesbih
 lights up bead by bead. They live in `effects.py`.
 
 Touching a checkpoint flag makes it the place to respawn after dying. Chests
@@ -117,7 +117,7 @@ python -m unittest discover tests
 ```
 
 Headless checks of the save file, the level files, the goblin, bead and
-old man logic, the story crawl and the font's Turkish capitals; they
+Nasreddin Hoca logic, the story crawl and the font's Turkish capitals; they
 take a few seconds.
 
 ## Project layout
@@ -129,7 +129,7 @@ take a few seconds.
 | `save.py` | Local save file: write, load, checks |
 | `player.py` | Movement, shooting, kımız powers (growing, the shotgun) and their effects, items, checkpoints and respawning |
 | `enemy.py`, `bullet.py`, `acid.py`, `item.py`, `cage.py` | Enemies (goose, tortoise, goblin), projectiles, acid puddles, pickups (coins, beads, kımız), the start cage |
-| `game_level.py`, `level_format.py`, `terrain.py` | Level loading, hint signs and the old man, the JSON level format, terrain textures |
+| `game_level.py`, `level_format.py`, `terrain.py` | Level loading, hint signs and Nasreddin Hoca, the JSON level format, terrain textures |
 | `ui.py` | HUD and floating texts |
 | `effects.py` | Sparkles, rings, feathers, coin twinkles and brick debris |
 | `editor.py` | Internal map editor (a development tool, not a game feature) |

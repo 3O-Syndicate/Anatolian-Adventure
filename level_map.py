@@ -25,7 +25,7 @@ MARKERS = {
     "chest": ("Sandık", (238, 165, 104), "S"),
     "shop": ("Bakkal", (255, 185, 154), "B"),
     "hint": ("İpucu", (205, 196, 178), "?"),
-    "elder": ("Dede", (163, 231, 155), "D"),
+    "elder": ("Hoca", (163, 231, 155), "D"),
     "enemy": ("Düşman", (255, 122, 120), "triangle"),
     "bead": ("Altın boncuk", (255, 218, 94), "diamond"),
     "coin": ("Altın", (239, 176, 92), "dot"),

@@ -100,7 +100,7 @@ class TutorialSign(HintSign):
 
 
 class ElderNPC(HintSign):
-    """The old man who wants the 33 golden tesbih beads (code name npc).
+    """Nasreddin Hoca, who wants the 33 golden tesbih beads (code name npc).
 
     He talks like a hint sign: the bubble shows while the player is near,
     and its text follows the bead count. With enough beads he will summon
@@ -121,9 +121,9 @@ class ElderNPC(HintSign):
     @staticmethod
     def speech(beads):
         if beads >= BEADS_NEEDED:
-            return f"{BEADS_NEEDED} boncuk tamam, aferin evlat!\nOnu çağırmanın vakti yakında gelecek..."
+            return f"{BEADS_NEEDED} boncuk tamam, aferin evlat!\nWong'la hesaplaşma vakti yakında gelecek..."
         missing = BEADS_NEEDED - beads
-        return f"Tesbihimin altın boncukları dağıldı.\n{missing} tane daha getir, evlat."
+        return f"Tesbihimin altın boncukları dağıldı.\n{missing} tane daha getir evlat, ya tutarsa!"
 
     def update(self):
         super().update()
