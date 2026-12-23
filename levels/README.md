@@ -13,7 +13,7 @@ is touched.
 | --- | --- |
 | `levels/0.json` | Tutorial: Turkish hint signs teach moving, jumping, kımız power-ups, tunnels, the checkpoint, chests, acid, the golden beads and the goblin; the side cave under the pipe holds the acid and shotgun chests |
 | `levels/1.json` | Sample level that shows every feature (decor on both layers, coins, a tunnel pair, enemies facing both ways, three goblins, checkpoint, goal); two of its beads hang over the pits; the growing kımız floats near the start |
-| `levels/2.json` | The last level, grown from Oğuzhan's teleport test map (`2_mask.png`): a valley between two plateaus, a tunnel shortcut from the valley's left rim to the far plateau, checkpoints in the valley and on the plateau, goblins, the shotgun kımız floating near the start, and at the end Nasreddin Hoca, who wants the beads, then the goal |
+| `levels/2.json` | The last level, grown from Oğuzhan's teleport test map (`2_mask.png`): a valley between two plateaus, a tunnel shortcut from the valley's left rim to the far plateau, checkpoints in the valley and on the plateau, goblins, the shotgun kımız floating near the start, and at the end Nasreddin Hoca, who wants the beads, then a checkpoint, the goblin boss and the goal he locks |
 
 Each level holds 13 golden tesbih beads, 39 in all; Nasreddin Hoca needs 33
 (`BEADS_NEEDED` in `settings.py`), so a player can miss a few. Levels are
@@ -128,6 +128,7 @@ is drawn behind the terrain, `front` in front of the player.
 | `walker` | Walking enemy (goose art) | `dir`: -1 starts left, 1 right |
 | `turtle` | Shell enemy (tortoise art) | `dir` |
 | `goblin` | Goblin: walks, runs at a player within 6 tiles on about the same level; dies to a stomp or 2 bullets | `dir` |
+| `boss` | Goblin Ağası, the boss; drops from the sky when the player comes within 10 tiles, and locks the goal until he is beaten. Needs flat, open ground for 20 tiles on both sides | `dir` |
 | `health` | Health pickup | |
 | `coin` | Coin | |
 | `bead` | Golden tesbih bead; the count carries over between levels | |

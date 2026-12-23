@@ -2,6 +2,7 @@
 import os
 import pygame
 from item import Item
+from boss import GoblinBoss
 from enemy import WalkingEnemy, TurtleEnemy, GoblinEnemy
 from settings import WIDTH, HEIGHT, TILESIZE, BEADS_NEEDED, game_stats, import_folder
 from terrain import TileTextures
@@ -103,8 +104,8 @@ class ElderNPC(HintSign):
     """Nasreddin Hoca, who wants the 33 golden tesbih beads (code name npc).
 
     He talks like a hint sign: the bubble shows while the player is near,
-    and its text follows the bead count. With enough beads he will summon
-    the final boss; until the boss exists he says that it is coming.
+    and its text follows the bead count. With enough beads he heals the
+    player, gives a nazar bead and sends him on to the boss.
     """
     REACH = (TILESIZE * 5, TILESIZE * 3)
     BUBBLE_LIFT = TILESIZE * 3
@@ -121,7 +122,7 @@ class ElderNPC(HintSign):
     @staticmethod
     def speech(beads):
         if beads >= BEADS_NEEDED:
-            return f"{BEADS_NEEDED} boncuk tamam, aferin evlat!\nWong'la hesaplaşma vakti yakında gelecek..."
+            return f"{BEADS_NEEDED} boncuk tamam, aferin evlat!\nAl bu nazarı, Wong'un Goblin Ağası'nı yen!"
         missing = BEADS_NEEDED - beads
         return f"Tesbihimin altın boncukları dağıldı.\n{missing} tane daha getir evlat, ya tutarsa!"
 
@@ -141,8 +142,10 @@ class ElderNPC(HintSign):
             Ring(centre, life=30, colour=(255, 230, 140), reach=50)
             burst(centre, 16, 4, hearts=0, colours=((255, 236, 150), (255, 255, 255)))
             game_stats["score"] += 500
+            G.player.increase_health(100)
+            G.player.armor += 1
             if getattr(G, "create_floating_text", None):
-                G.create_floating_text("Tesbih tamam! +500", (self.anchor[0], self.rect.top - 8),
+                G.create_floating_text("Tesbih tamam! +500, can doldu, +1 nazar", (self.anchor[0], self.rect.top - 8),
                                        (255, 235, 140), duration=150)
 
 
@@ -204,6 +207,7 @@ class GameLevel:
         self.unread_tutorial_signs = []
         self.tutorial_dialog = None
         self.npc = None
+        self.boss_intro = None  # the scene that introduces the boss, while it plays
         self.prepare(level_num)
 
     def prepare(self, level_num):
@@ -264,6 +268,8 @@ class GameLevel:
                 TurtleEnemy(pos, entity.get("dir", -1))
             elif kind == "goblin":
                 GoblinEnemy(pos, entity.get("dir", -1))
+            elif kind == "boss":
+                GoblinBoss(pos, entity.get("dir", -1))
             elif kind in ("checkpoint", "goal", "chest", "wallet"):
                 frames = objects[kind] or [self.placeholder((TILESIZE, 2 * TILESIZE))]
                 obj = LevelObject(frames, (x, y), kind=kind)
@@ -411,6 +417,9 @@ class GameLevel:
     def update_camera(self):
         target = self.camera_target()
         self.offset += (target - self.offset) * 0.05
+        self.update_shake()
+
+    def update_shake(self):
         if self.shake_timer > 0:
             import random
             self.shake_timer -= 1

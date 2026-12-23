@@ -171,7 +171,40 @@ def goblin(step, bob, lean, sway, arms):
     return c.image()
 
 
+def boss(pose, stars=None):
+    """The goblin chief, 128x176: a goblin pose with a gold crown, enlarged 4x.
+
+    pose: goblin() arguments; stars: phase 0-3 of the dizzy stars round his head.
+    A dizzy chief sits down, so his frames are cut to 128x140.
+    """
+    img = goblin(*pose)
+    d = ImageDraw.Draw(img)
+    _, bob, lean, _, _ = pose
+    x, y = 9 + lean, 1 + bob  # crown's top left corner, on the hair
+    ink, gold, light = RAMPS["hair"][0], (232, 176, 48), (255, 226, 120)
+    d.polygon([(x - 1, y - 1), (x + 3, y + 2), (x + 5, y - 1), (x + 7, y + 2),
+               (x + 11, y - 1), (x + 11, y + 7), (x - 1, y + 7)], fill=ink)
+    d.polygon([(x, y + 1), (x + 3, y + 4), (x + 5, y + 1), (x + 7, y + 4),
+               (x + 10, y + 1), (x + 10, y + 6), (x, y + 6)], fill=gold)
+    d.line([(x, y + 5), (x + 10, y + 5)], fill=light)
+    d.point([(x + 5, y + 4)], fill=(200, 50, 50))
+    if stars is not None:
+        for i in range(3):
+            angle = math.tau * (i / 3 + stars / 12)
+            sx, sy = round(15 + 12 * math.cos(angle)), round(y + 5 + 3 * math.sin(angle))
+            d.line([(sx - 1, sy), (sx + 1, sy)], fill=light)
+            d.line([(sx, sy - 1), (sx, sy + 1)], fill=light)
+        img = img.crop((0, 9, 32, 44))
+    return zoom(img, 4)
+
+
 ENEMIES = {
+    "boss/stand": [boss((((-3, 0), (3, 0)), 0, 0, 0, (2, -3))),
+                   boss((((-3, 0), (3, 0)), 1, 0, 1, (1, -2)))],
+    "boss/crouch": [boss((((-4, 0), (4, 0)), 5, 2, 0, (-6, -5))),
+                    boss((((-4, 0), (4, 0)), 6, 2, 1, (-6, -5)))],
+    "boss/leap": [boss((((-6, 4), (5, 5)), 0, 2, -3, (6, 5)))],
+    "boss/dazed": [boss((((-3, 0), (3, 0)), 9, 3, 0, (0, 0)), i) for i in range(4)],
     "goblin/walk": [goblin(((-3, 0), (3, 0)), 0, 0, 0, (2, -3)),
                     goblin(((-1, 1), (1, 0)), -1, 0, 1, (0, -1)),
                     goblin(((3, 0), (-3, 0)), 0, 0, 0, (-3, 2)),

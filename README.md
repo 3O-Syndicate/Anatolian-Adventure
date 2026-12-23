@@ -29,15 +29,16 @@ this); such runs never read or write the save.
 A new game opens with the story crawl (`intro.py`): Prenses Ay Ben is taken
 by Sum Tin Wong's goblins, and İsmail Doğan sets out to gather the 33 beads
 of the galaktik tesbih for Nasreddin Hoca. `Enter`, `Space` or `Esc` skips
-it; `H` on the start screen plays it again. Runs with `--level` skip it.
+it; with a saved game, `H` on the start screen plays it again. Runs with `--level` skip it.
 
 ## Saving
 
-The game saves when a level starts: the level, score, coins and beads.
-When a save exists the game opens on a start screen: `Enter` continues at
-the start of the saved level, `N` starts a new game (after the story) and
-`H` replays the story. Finishing the last level deletes the save. The file
-is `%APPDATA%\AnatolianAdventure\save.json` on Windows
+The game saves when a level starts: the level, score, coins, beads, powers,
+nazar beads and acid. It opens on a start screen: `Enter` starts, or continues
+at the start of the saved level. With a save, `N` starts a new game (after the
+story) and `H` replays the story. Finishing the last level deletes the save; the best
+score stays in `save.json.best` next to it. The file is
+`%APPDATA%\AnatolianAdventure\save.json` on Windows
 (`~/.local/share/AnatolianAdventure/save.json` elsewhere; the
 `ANATOLIAN_SAVE` environment variable points to another file). A damaged
 save is renamed to `save.json.bad` and the game starts fresh.
@@ -46,9 +47,9 @@ save is renamed to `save.json.bad` and the game starts fresh.
 
 | Key | Action |
 | --- | --- |
-| `A` / `D` | Walk left / right |
-| `W` | Jump (hold for a higher jump) |
-| `S` | Duck; standing in a tunnel mouth (in the tutorial: on top of the pipe), go through the tunnel |
+| `A` / `D` or `←` / `→` | Walk left / right |
+| `W` or `↑` | Jump (hold for a higher jump) |
+| `S` or `↓` | Duck; standing in a tunnel mouth (in the tutorial: on top of the pipe), go through the tunnel |
 | `Space` or left click | Shoot (once you have the shotgun) |
 | `R` | Reload (once you have the shotgun) |
 | `Q` | Pour acid (after finding it in a chest) |
@@ -61,10 +62,10 @@ save is renamed to `save.json.bad` and the game starts fresh.
 The hero starts without a gun. Bowls of kımız float in the air like big
 coins, one per level: the one in level 1 makes him grow to 1.5x with a short
 sparkly effect (the world goes on, the hero hangs still and cannot be hurt).
-While big, an enemy hit only shrinks him back instead of costing his life;
+While big, an enemy hit only shrinks him back instead of costing health;
 dying another way (a pit, the clock) also leaves him small. The one in
-level 2 restores your size if you're small or gives you the shotgun for good
-if you're already big. Both powers carry into later levels and are
+level 2 gives you the shotgun for good, and your size too if you're small.
+Both powers carry into later levels and are
 saved; each bowl is also worth 1000 points. A big hero breaks brick blocks (terrain
 ID 3) by jumping into them from below, for 50 points.
 
@@ -75,11 +76,12 @@ nazar on its door swings (harder when you run past), the hero raises a kımız
 bowl at the goal flag, and once the 33 beads are back Nasreddin Hoca's tesbih
 lights up bead by bead. They live in `effects.py`.
 
-Touching a checkpoint flag makes it the place to respawn after dying. Chests
+Touching a checkpoint flag makes it the place to respawn after dying; each
+respawn costs 3 coins. Chests
 open on touch: the shotgun chest gives ammo (kept for later if the hero has
 no gun yet), the armor chest gives a nazar bead (it is pinned on the hero's
 tank top and shown in the HUD; it stops one enemy hit, then cracks), the acid chest gives three
-flasks for `Q`.
+flasks for `Q`. Nazar beads and acid carry into later levels.
 
 Each map gives you 120 seconds from the moment you leave the starting cage.
 The HUD shows the remaining seconds under the level name. Pausing and tunnel
@@ -95,11 +97,25 @@ to buy, then press `E` or `Esc` to leave. First aid restores 40 health for
 jump boots (+10% jump strength) cost 10 coins each and carry into later levels.
 To place another shop, select `shop` under **Dekor** and click the doorway tile.
 
-Golden tesbih beads (13 in every level) are counted under the coins. The old
-man at the end of the last level wants 33 of them; with 33 he says the time
-to summon "him" is coming (the final boss is planned for a later milestone).
+Golden tesbih beads (13 in every level) are counted under the coins. Nasreddin
+Hoca at the end of the last level wants 33 of them; with 33 he gives 500
+points, full health and a nazar bead, and sends you on to the boss (the boss
+fights you either way).
 Goblins with long yellow hair walk slowly until the player comes near, then
 run at them: stomp on them or, with the shotgun, shoot them twice.
+
+You have 100 health. A goose or tortoise hit costs 20, a goblin 25 and the
+boss 40; each hit knocks you back and leaves you untouchable for a moment.
+Potions give back 20. Falling into a pit or running out of time still kills at once.
+
+The boss, Goblin Ağası, waits at the end of level 2; the goal flag stays locked
+until he is beaten. After a short entrance scene he repeats one pattern: he
+crouches, leaps onto the spot you stand on and sits dizzy. Run under him while
+he is in the air, so you end up behind his back, and hit him twice (jump on his head or shoot him in the back), and
+he leaps again; three rounds finish him. Being under him when he comes down
+hurts, and so does staying next to him while he crouches. If `sounds/boss.mp3` exists it plays during the fight, from the start
+point and at the loudness set in `BGM` in `assets.py`; without it the level music
+goes on.
 
 ## Levels
 
@@ -129,6 +145,7 @@ take a few seconds.
 | `save.py` | Local save file: write, load, checks |
 | `player.py` | Movement, shooting, kımız powers (growing, the shotgun) and their effects, items, checkpoints and respawning |
 | `enemy.py`, `bullet.py`, `acid.py`, `item.py`, `cage.py` | Enemies (goose, tortoise, goblin), projectiles, acid puddles, pickups (coins, beads, kımız), the start cage |
+| `boss.py` | The goblin boss and his entrance scene |
 | `game_level.py`, `level_format.py`, `terrain.py` | Level loading, hint signs and Nasreddin Hoca, the JSON level format, terrain textures |
 | `ui.py` | HUD and floating texts |
 | `effects.py` | Sparkles, rings, feathers, coin twinkles and brick debris |

@@ -61,6 +61,13 @@ def create_game_objects(font):
     return game_level, player, ui
 
 
+def clear_progress():
+    """A new game: nothing collected, bought or drunk."""
+    for key in ("shop_upgrades", "powers"):
+        game_stats.pop(key, None)
+    game_stats.update(coins=0, score=0, beads=0, armor=0, acid=0)
+
+
 def reset_for_new_game(font, start_level=0, keep_score=False):
     """Clear the old session before creating fresh map, player, and HUD objects.
 
@@ -76,9 +83,7 @@ def reset_for_new_game(font, start_level=0, keep_score=False):
     G.enemy_group.empty()
     game_stats["current_level"] = start_level
     if not keep_score:
-        game_stats.pop("shop_upgrades", None)
-        game_stats.pop("powers", None)
-        game_stats.update(coins=0, score=0, beads=0)
+        clear_progress()
     return create_game_objects(font)
 
 
@@ -116,7 +121,8 @@ def main():
     game_active = True
     game_paused = False
     game_finished = False  # the last level's goal was reached
-    in_menu = saved is not None  # "continue or new game?" before anything is built
+    in_menu = not test_run  # the start screen, before anything is built
+    best, new_best = save.best_score(), False
     game_level = player = ui = None
     wipe = None
     crawl = None  # the story shown before a new game, or from the start menu
@@ -136,30 +142,37 @@ def main():
     def start_new_game():
         """Fresh stats, then the story; level 0 starts when the crawl ends (test runs skip it)."""
         nonlocal crawl
-        game_stats.pop("shop_upgrades", None)
-        game_stats.pop("powers", None)
-        game_stats.update(coins=0, score=0, beads=0)
+        clear_progress()
         if test_run:
             start_level(0)
         else:
             crawl = OpeningCrawl()
 
+    def end_run():
+        """Compare the score with the best one when a run ends."""
+        nonlocal best, new_best
+        if not test_run:
+            new_best = save.record_score(game_stats["score"])
+            best = save.best_score()
+
     if test_run:
         start_level(game_stats["current_level"], opening_only=True)
-    elif not in_menu:
-        crawl = OpeningCrawl()  # first launch: no save yet, so the story comes first
 
     def display_start_menu():
         G.screen.fill(BLACK)
-        for text, text_font, color, y in (
-            ("Anatolian Adventure", title_font, YELLOW, 170),
-            (f"Kayıtlı oyun: {level_name(saved['level'])}", font, WHITE, 290),
-            (f"Skor {saved['score']:,}   Altın {saved['coins']}   Boncuk {saved['beads']}/{BEADS_NEEDED}",
-             font, WHITE, 330),
-            ("Devam etmek için Enter", font, YELLOW, 430),
-            ("Yeni oyun için N", font, WHITE, 480),
-            ("Hikâyeyi izlemek için H", font, WHITE, 530),
-        ):
+        lines = [("Anatolian Adventure", title_font, YELLOW, 170)]
+        if saved:
+            lines += [(f"Kayıtlı oyun: {level_name(saved['level'])}", font, WHITE, 290),
+                      (f"Skor {saved['score']:,}   Altın {saved['coins']}   Boncuk {saved['beads']}/{BEADS_NEEDED}",
+                       font, WHITE, 330),
+                      ("Devam etmek için Enter", font, YELLOW, 430),
+                      ("Yeni oyun için N", font, WHITE, 480),
+                      ("Hikâyeyi izlemek için H", font, WHITE, 530)]
+        else:
+            lines += [("Başlamak için Enter", font, YELLOW, 430)]
+        if best:
+            lines += [(f"Rekor: {best:,}", font, (255, 223, 91), 610)]
+        for text, text_font, color, y in lines:
             surface = text_font.render(text, True, color)
             G.screen.blit(surface, surface.get_rect(center=(WIDTH // 2, y)))
 
@@ -188,6 +201,8 @@ def main():
                   (f"Altın: {game_stats['coins']}   Boncuk: {game_stats['beads']}/{BEADS_NEEDED}",
                    font, (255, 223, 91), 430),
                   (again, font, YELLOW, HEIGHT * 7 // 8))
+        if best:
+            lines += (("Yeni rekor!" if new_best else f"Rekor: {best:,}", font, YELLOW, 490),)
         for text, text_font, color, y in lines:
             surface = text_font.render(text, True, color)
             G.screen.blit(surface, surface.get_rect(center=(WIDTH // 2, y)))
@@ -239,15 +254,15 @@ def main():
             if shopping:
                 continue
             if event.type == pygame.KEYDOWN and in_menu:
-                if event.key in (pygame.K_RETURN, pygame.K_KP_ENTER):
+                if saved and event.key in (pygame.K_RETURN, pygame.K_KP_ENTER):
                     save.apply(saved, game_stats)
                     start_level(saved["level"])
                     in_menu = False
-                elif event.key == pygame.K_n:
+                elif event.key in ((pygame.K_n,) if saved else (pygame.K_n, pygame.K_RETURN, pygame.K_KP_ENTER)):
                     save.clear()
                     start_new_game()
                     in_menu = False
-                elif event.key == pygame.K_h:
+                elif saved and event.key == pygame.K_h:  # without a save, starting shows it anyway
                     crawl = OpeningCrawl()  # back to this menu when it ends
             elif event.type == pygame.KEYDOWN:
                 if game_active and game_level.level_completed:
@@ -260,11 +275,7 @@ def main():
                         player.cage.break_open()
                 elif game_active and event.key == pygame.K_ESCAPE:
                     game_paused = not game_paused
-                    try:
-                        vol = 0.1 if game_paused else 0.25
-                        pygame.mixer.music.set_volume(G.sound_volume * vol)
-                    except Exception:
-                        pass
+                    assets.set_bgm_volume(dimmed=game_paused)
                 elif game_active and not game_paused and event.key == pygame.K_e:
                     shopping = shop.try_open(player)
                 elif game_active and game_paused and event.key == pygame.K_q:
@@ -292,6 +303,7 @@ def main():
         elif level_map is not None:
             level_map.draw(G.screen)
         elif game_active:
+            assets.update_bgm()
             if not game_paused and wipe is None and not shopping and not tutorial_open and not map_input:
                 if game_level.level_completed:
                     game_level.level_clear_timer += 1
@@ -305,12 +317,16 @@ def main():
                             wipe = BandWipe(G.screen)
                             game_active = False
                             game_finished = True
+                            end_run()
                             if not test_run:
                                 save.clear()
                             try:
                                 pygame.mixer.music.fadeout(800)
                             except pygame.error:
                                 pass
+                elif game_level.boss_intro is not None:
+                    game_level.boss_intro.update()
+                    effects_group.update()
                 elif player.health > 0:
                     for sprite in G.all_sprites_group.sprites():
                         sprite.update()
@@ -338,6 +354,7 @@ def main():
                 elif player.death_finished:
                     wipe = BandWipe(G.screen)
                     game_active = False
+                    end_run()
                     try:
                         pygame.mixer.music.fadeout(800)
                     except Exception:
@@ -345,6 +362,8 @@ def main():
             if game_active:
                 game_level.draw()
                 ui.update()
+                if game_level.boss_intro is not None:
+                    game_level.boss_intro.draw(G.screen)
                 if game_level.level_completed:
                     display_level_cleared_banner()
                 elif game_paused:

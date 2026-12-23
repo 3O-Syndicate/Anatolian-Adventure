@@ -47,25 +47,54 @@ def update_sound_volume(volume):
 	if G.footstep_sounds:
 		for snd in G.footstep_sounds:
 			snd.set_volume(volume * 0.35)
+	set_bgm_volume()
+
+def set_bgm_volume(dimmed=False):
+	"""Music volume for the current track; quieter behind the pause screen."""
+	_, loudness = BGM.get(bgm_path, (0, 0.25))
 	try:
-		pygame.mixer.music.set_volume(volume * 0.25)
-	except Exception:
+		pygame.mixer.music.set_volume(G.sound_volume * loudness * (0.4 if dimmed else 1))
+	except pygame.error:
 		pass
 
-def play_bgm(path="sounds/Tiled_Rooftop_Dash.mp3", volume_ratio=0.25):
-	"""Load and loop background music at a balanced volume."""
+LEVEL_BGM = "sounds/Tiled_Rooftop_Dash.mp3"
+BOSS_BGM = "sounds/boss.mp3"  # optional: without this file the level music goes on
+# track: (start in seconds, loudness). The boss song is mastered about 3 dB louder
+# than the level music. Its beat stops at 64.72 s and slams back in at 66.07 s,
+# which is the moment the boss lands in his entrance scene (boss.BossIntro).
+BGM = {LEVEL_BGM: (0, 0.25), BOSS_BGM: (64.72, 0.20)}
+bgm_path = None  # the current track, None when music cannot play
+
+def play_bgm(path=LEVEL_BGM):
+	"""Play a background track from its start point; update_bgm() repeats it."""
+	global bgm_path
 	if os.path.exists(path):
 		try:
 			pygame.mixer.music.load(path)
-			pygame.mixer.music.set_volume(G.sound_volume * volume_ratio)
-			pygame.mixer.music.play(-1)
+			bgm_path = path
+			set_bgm_volume()
+			pygame.mixer.music.play(start=BGM[path][0], fade_ms=600)
 		except Exception as e:
+			bgm_path = None
 			print(f"Warning: could not play BGM {path}: {e}")
+
+def fade_to_level_bgm():
+	"""Let the boss song fade out; update_bgm() then starts the level music."""
+	global bgm_path
+	if bgm_path == BOSS_BGM:
+		bgm_path = LEVEL_BGM
+		pygame.mixer.music.fadeout(1500)
+
+def update_bgm():
+	"""Every frame of play: start the current track (again) once the music has ended."""
+	if bgm_path is not None and not pygame.mixer.music.get_busy():
+		play_bgm(bgm_path)
 
 HERO_ANIMATIONS = ("idle", "run", "jump", "fall", "land", "duck", "shoot",
                    "duck_shoot", "reload", "hurt", "death")
 ENEMY_ANIMATIONS = ("walker/walk", "turtle/walk", "turtle/shell", "turtle/spin",
-                    "goblin/walk", "goblin/run")
+                    "goblin/walk", "goblin/run",
+                    "boss/stand", "boss/crouch", "boss/leap", "boss/dazed")
 
 def placeholder_hero_animations():
 	"""Single green frame for every hero animation, used when frames are missing."""

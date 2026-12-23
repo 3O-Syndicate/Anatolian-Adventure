@@ -141,6 +141,7 @@ class TutorialDialog:
 class UI:
     def __init__(self, font):
         self.current_health = 100
+        self.shown_health = 100.0  # what the bar shows; it follows current_health smoothly
         self.maximum_health = 100
         self.font = font
         self.small_font = pygame.font.Font("font/PublicPixel.ttf", 10)
@@ -152,22 +153,23 @@ class UI:
         # Health bar box
         bar_x, bar_y = 24, 20
         bar_width, bar_height = 160, 16
-        pct = max(0.0, min(1.0, self.current_health / self.maximum_health))
+        self.shown_health += (self.current_health - self.shown_health) * 0.12
+        pct = max(0.0, min(1.0, self.shown_health / self.maximum_health))
 
         # Background frame
         pygame.draw.rect(G.screen, (20, 24, 32), (bar_x - 3, bar_y - 3, bar_width + 6, bar_height + 6), border_radius=4)
         pygame.draw.rect(G.screen, (50, 20, 20), (bar_x, bar_y, bar_width, bar_height), border_radius=2)
 
         # Bar fill color transitions based on health
-        if pct > 0.5:
+        if self.current_health > 0.5 * self.maximum_health:
             fill_color = (46, 204, 113)  # Green
-        elif pct > 0.25:
+        elif self.current_health > 0.25 * self.maximum_health:
             fill_color = (241, 196, 15)  # Yellow
         else:
             fill_color = (231, 76, 60)   # Red
 
-        if pct > 0:
-            fill_w = max(2, int(bar_width * pct))
+        fill_w = round(bar_width * pct)
+        if fill_w > 0:
             pygame.draw.rect(G.screen, fill_color, (bar_x, bar_y, fill_w, bar_height), border_radius=2)
 
         # HP Text label
@@ -267,6 +269,20 @@ class UI:
         self.vignette.set_alpha(int(40 + 110 * beat ** 2))
         G.screen.blit(self.vignette, (0, 0))
 
+    def display_boss(self):
+        """The boss's name and health bar at the bottom, once he has shown up."""
+        boss = next((enemy for enemy in G.enemy_group if enemy.is_boss and enemy.awake), None)
+        if boss is None:
+            return
+        bar = pygame.Rect(0, 0, 480, 16)
+        bar.midbottom = (WIDTH // 2, HEIGHT - 24)
+        pygame.draw.rect(G.screen, (20, 24, 32), bar.inflate(6, 6), border_radius=4)
+        pygame.draw.rect(G.screen, (50, 20, 20), bar, border_radius=2)
+        fill = round(bar.width * boss.shown_health / boss.HEALTH)
+        pygame.draw.rect(G.screen, (231, 76, 60), (bar.x, bar.y, fill, bar.height), border_radius=2)
+        name = self.mid_font.render(boss.NAME, True, WHITE)
+        G.screen.blit(name, name.get_rect(midbottom=(bar.centerx, bar.top - 8)))
+
     @staticmethod
     def make_vignette():
         """Red glow along the screen edges, strongest at the border."""
@@ -286,6 +302,7 @@ class UI:
         self.display_timer()
         self.display_coin()
         self.display_beads()
+        self.display_boss()
         rect = self.map_shortcut.get_rect(bottomright=(WIDTH - 30, HEIGHT - 24))
         pygame.draw.rect(G.screen, (24, 26, 36), rect.inflate(18, 12), border_radius=4)
         G.screen.blit(self.map_shortcut, rect)

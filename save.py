@@ -2,8 +2,9 @@
 save.py
 
 Local progress save: the level to resume and what the player carries from
-one level to the next (score, coins, beads, shop upgrades, kimiz powers). The game writes it when a level starts, so resuming
-puts the player at the start of the level they reached.
+one level to the next (score, coins, beads, shop upgrades, kimiz powers, nazar beads, acid). The
+game writes it when a level starts, so resuming puts the player at the start of the
+level they reached. The best score is kept next to it in save.json.best.
 
 The file is small JSON in the user's application data folder:
     Windows   %APPDATA%/AnatolianAdventure/save.json
@@ -24,6 +25,8 @@ VERSION = 1
 FIELDS = {"level": "current_level", "score": "score", "coins": "coins", "beads": "beads"}
 # optional lists kept under the same key, and the values each may hold
 LISTS = {"shop_upgrades": ("speed", "jump"), "powers": ("big", "gun")}
+# optional counts kept under the same key; missing means none
+COUNTS = ("armor", "acid")
 
 
 def default_path():
@@ -40,6 +43,9 @@ def snapshot(stats):
     for key in LISTS:
         if stats.get(key):
             progress[key] = list(stats[key])
+    for key in COUNTS:
+        if stats.get(key):
+            progress[key] = stats[key]
     return progress
 
 
@@ -51,6 +57,10 @@ def apply(progress, stats):
         stats.pop(key, None)
         if progress.get(key):
             stats[key] = list(progress[key])
+    for key in COUNTS:
+        stats.pop(key, None)
+        if progress.get(key):
+            stats[key] = progress[key]
 
 
 def problem(data, level_exists=None):
@@ -59,7 +69,7 @@ def problem(data, level_exists=None):
         return "not a JSON object"
     if data.get("version") != VERSION:
         return f"version {data.get('version')!r}, expected {VERSION}"
-    for field in FIELDS:
+    for field in (*FIELDS, *(key for key in COUNTS if key in data)):
         value = data.get(field)
         # bool is an int in Python; true/false is not a count
         if not isinstance(value, int) or isinstance(value, bool) or value < 0:
@@ -91,14 +101,14 @@ def load(path=None, level_exists=None):
     if reason:
         set_aside(path, reason)
         return None
-    return {key: data[key] for key in (*FIELDS, *LISTS) if key in data}
+    return {key: data[key] for key in (*FIELDS, *LISTS, *COUNTS) if key in data}
 
 
 def write(progress, path=None):
     """Save progress; returns False (and the game goes on) if the disk refuses."""
     path = path or default_path()
     data = {"version": VERSION, **{field: progress[field] for field in FIELDS}}
-    for key in LISTS:
+    for key in (*LISTS, *COUNTS):
         if progress.get(key):
             data[key] = progress[key]
     tmp = path + ".tmp"
@@ -126,6 +136,29 @@ def clear(path=None):
             pass
         except OSError as error:
             print(f"Warning: could not remove {name}: {error}")
+
+
+def best_score(path=None):
+    """The highest score so far, 0 when there is none."""
+    try:
+        with open((path or default_path()) + ".best", encoding="utf-8") as f:
+            return int(f.read())
+    except (OSError, ValueError):
+        return 0
+
+
+def record_score(score, path=None):
+    """Keep the score if it beats the best one; returns whether it did."""
+    if score <= best_score(path):
+        return False
+    path = (path or default_path()) + ".best"
+    try:
+        os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(str(score))
+    except OSError as error:
+        print(f"Warning: could not save the best score to {path}: {error}")
+    return True
 
 
 def set_aside(path, reason):

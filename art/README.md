@@ -39,9 +39,10 @@ frame anchor and the standing/ducking hitbox sizes read by `player.py`.
 Enemies keep neutral code names so the lore can change without renaming
 files: `walker` is drawn as a goose, `turtle` as a tortoise (walk, shell and
 spinning shell), `goblin` as a goblin with long yellow hair, a long warty
-nose and a pointed ear (walk and run, 32x44). The NPC is `npc`: Nasreddin Hoca
-with a white sarık round a red kavuk, a white beard, a green cübbe, a walking
-stick and the tesbih, saved facing left.
+nose and a pointed ear (walk and run, 32x44), `boss` as the same goblin with a
+gold crown at 4x (128x176; 128x140 while he sits dizzy). The NPC is `npc`:
+Nasreddin Hoca with a white sarık round a red kavuk, a white beard, a green
+cübbe, a walking stick and the tesbih, saved facing left.
 The bead (`items/bead/`) is a golden tesbih bead turning on its string.
 Decor images in `decor/` show up in the map editor's Dekor tab
 automatically; a new `decor/<name>.png` needs no code change.

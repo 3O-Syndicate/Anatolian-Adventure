@@ -116,6 +116,8 @@
     {"type": "goblin", "x": 96, "y": 28, "dir": -1},
     {"type": "goblin", "x": 121, "y": 28, "dir": -1},
     {"type": "kimiz", "x": 25, "y": 25, "power": "big"},
-    {"type": "hint", "x": 23, "y": 28, "text": "Havada kımız görürsen kap, güç verir."}
+    {"type": "hint", "x": 23, "y": 28, "text": "Havada kımız görürsen kap, güç verir."},
+    {"type": "health", "x": 75, "y": 27},
+    {"type": "health", "x": 108, "y": 27}
   ]
 }
