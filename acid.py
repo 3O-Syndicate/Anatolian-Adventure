@@ -49,7 +49,7 @@ class AcidPuddle(pygame.sprite.Sprite):
             self.image = self.image.copy()
             self.image.set_alpha(255 * (LIFETIME - self.age) // FADE_TICKS)
         for enemy in list(G.enemy_group):
-            if enemy.alive() and self.rect.colliderect(enemy.rect):
+            if enemy.alive() and not enemy.is_boss and self.rect.colliderect(enemy.rect):
                 self.dissolve(enemy)
 
     @staticmethod

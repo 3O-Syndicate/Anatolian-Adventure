@@ -17,8 +17,7 @@ class Bullet(pygame.sprite.Sprite):
         self.y = y
         self.x_vel = math.cos(math.radians(angle)) * 10
         self.y_vel = math.sin(math.radians(angle)) * 10
-        self.spawn_time = pygame.time.get_ticks()
-        self.bullet_lifetime = 1000
+        self.ticks_left = 60
 
     def update(self):
         self.x += self.x_vel
@@ -36,6 +35,7 @@ class Bullet(pygame.sprite.Sprite):
                 return
 
         # Check obstacles and lifetime
-        if (pygame.time.get_ticks() - self.spawn_time > self.bullet_lifetime
+        self.ticks_left -= 1
+        if (self.ticks_left <= 0
                 or pygame.sprite.spritecollideany(self, G.obstacles_group)):
             self.kill()

@@ -18,7 +18,7 @@ A level is a dict:
                 "front" in front of the player. Decor never collides.
     entities    [{"type": "walker", "x": 10, "y": 20, "dir": -1}, ...]
                 (x, y) is the anchor tile, see ENTITY_TYPES. Extra keys per type:
-                  walker/turtle/goblin  dir: -1 starts walking left, 1 right
+                  walker/turtle/goblin/boss  dir: -1 starts walking left, 1 right
                   tunnel         three tiles wide, anchored at the middle tile;
                                  pair: two tunnels with the same pair connect
                   chest          item: one of CHEST_ITEMS
@@ -49,6 +49,7 @@ ENTITY_TYPES = {
     "walker":     ({"dir": -1}, "any"),
     "turtle":     ({"dir": -1}, "any"),
     "goblin":     ({"dir": -1}, "any"),
+    "boss":       ({"dir": -1}, "any"),
     "health":     ({}, "any"),
     "coin":       ({}, "any"),
     "bead":       ({}, "any"),

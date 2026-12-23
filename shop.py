@@ -50,8 +50,7 @@ class Shop:
         self.is_open = False
         self.player = None
         self.selected = 0
-        self.message = "Botlar sonraki bölümlere taşınır."
-        self.opened_at = 0
+        self.message = "Botlar boss dövüşünde işine yarar."
         self.font = pygame.font.Font("font/PublicPixel.ttf", 12)
         self.title_font = pygame.font.Font("font/PublicPixel.ttf", 20)
         self.neon = self.make_neon() if self.buildings else None
@@ -120,21 +119,11 @@ class Shop:
             return False
         self.player = player
         self.is_open = True
-        self.opened_at = pygame.time.get_ticks()
-        self.message = "Botlar sonraki bölümlere taşınır."
+        self.message = "Botlar boss dövüşünde işine yarar."
         player.is_shooting = False
         return True
 
     def close(self):
-        if not self.is_open:
-            return
-        # These two systems use wall-clock timers; preserve their remaining time.
-        import globals as G
-        elapsed = pygame.time.get_ticks() - self.opened_at
-        if self.player.is_reloading:
-            self.player.reload_timer += elapsed
-        for bullet in G.bullet_group:
-            bullet.spawn_time += elapsed
         self.is_open = False
 
     def unavailable(self, index):
@@ -143,6 +132,8 @@ class Shop:
             return "Alındı"
         if key == "heal" and self.player.health >= 100:
             return "Can dolu"
+        if key == "ammo" and not self.player.has_gun:
+            return "Tüfeğin yok"
         return ""
 
     def buy(self, index):

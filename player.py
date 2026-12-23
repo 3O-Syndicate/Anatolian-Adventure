@@ -84,7 +84,19 @@ def hero_frames(armed, scale):
     return _frame_cache[key]
 
 
+DEATH_COST = 3      # coins lost when respawning at a checkpoint
+
+
+def carried(name):
+    """A count kept in game_stats, so it goes on to the next level and into the save."""
+    return property(lambda self: game_stats.get(name, 0),
+                    lambda self, value: game_stats.__setitem__(name, value))
+
+
 class Player(pygame.sprite.Sprite):
+    armor = carried("armor")  # nazar beads: each one stops one enemy hit
+    acid = carried("acid")    # acid flasks, poured with Q
+
     def __init__(self, pos):
         super().__init__()
 
@@ -145,11 +157,9 @@ class Player(pygame.sprite.Sprite):
 
         self.is_reloading = False
         self.reload_timer = 0
-        self.reload_duration = 1500
+        self.reload_duration = 90  # game ticks, so pausing does not reload
 
         self.health = 100
-        self.armor = 0             # nazar beads: each one stops one enemy hit
-        self.acid = 0              # acid flasks, poured with Q
         self.acid_was_pressed = False
         self.is_caged = False
         self.cage = None
@@ -197,10 +207,10 @@ class Player(pygame.sprite.Sprite):
         self.vec_pos.update(rect.center)
 
     def drink_kimiz(self, power, where):
-        """Grow a small hero first. A gun bowl arms a hero who is already big."""
+        """Every bowl grows a small hero; a gun bowl also arms him for good."""
         game_stats["score"] += 1000
         text, colour = "Kımız: +1000", (255, 246, 220)
-        if not self.is_big and power in ("big", "gun"):
+        if not self.is_big:
             set_power("big", True)
             self.grow_timer = GROW_TICKS
             self.shrink_timer = 0
@@ -208,7 +218,7 @@ class Player(pygame.sprite.Sprite):
             self.invulnerable_timer = max(self.invulnerable_timer, GROW_TICKS + 60)
             text, colour = "Kımız içtin, büyüdün!", (255, 200, 225)
             burst(self.base_player_rect.center, 14, 4, hearts=0.4)
-        elif power == "gun" and not self.has_gun:
+        if power == "gun" and not self.has_gun:
             set_power("gun", True)
             self.current_ammo = self.max_ammo
             text, colour = "Tüfeğin geri geldi!  Boşluk: ateş", (255, 235, 140)
@@ -248,6 +258,13 @@ class Player(pygame.sprite.Sprite):
             self.scale, self.squash = BIG_SCALE, (1.0, 1.0)
         self.animate()
 
+    def update_waiting(self):
+        """While the boss is introduced: land, then stand and watch."""
+        self.velocity_x = 0
+        if not self.on_ground:
+            self.move()
+        self.animate()
+
     def update_victory(self):
         """After the goal flag: land, then raise the kimiz bowl among sparkles."""
         self.victory_ticks += 1
@@ -272,12 +289,7 @@ class Player(pygame.sprite.Sprite):
         self.resize(1.0)
         self.scale = 1.0
         self.shrink_timer = SHRINK_TICKS
-        self.invulnerable_timer = 120
-        self.hurt_timer = 18
-        away = 1 if self.base_player_rect.centerx >= enemy.rect.centerx else -1
-        self.velocity_x = 8 * away
-        self.velocity_y = -8
-        self.on_ground = False
+        self.knock_back(enemy, 120)
         burst(self.base_player_rect.center, 10, 3, hearts=0)
         if G.hurt_sound:
             G.hurt_sound.play()
@@ -406,7 +418,7 @@ class Player(pygame.sprite.Sprite):
     def reload_frame(self):
         """Reload frames follow the reload timer so the gun closes as ammo arrives."""
         durations = self.anim_meta["anims"]["reload"]["durations"]
-        progress = (pygame.time.get_ticks() - self.reload_timer) / self.reload_duration
+        progress = self.reload_timer / self.reload_duration
         elapsed = progress * sum(durations)
         for index, duration in enumerate(durations):
             if elapsed < duration:
@@ -450,14 +462,16 @@ class Player(pygame.sprite.Sprite):
     def player_input(self):
         # Processes keyboard and mouse events for movement and actions.
         keys = pygame.key.get_pressed()
-        down_pressed = keys[pygame.K_s]
+        left = keys[pygame.K_a] or keys[pygame.K_LEFT]
+        right = keys[pygame.K_d] or keys[pygame.K_RIGHT]
+        down_pressed = keys[pygame.K_s] or keys[pygame.K_DOWN]
         self.tunnel_requested = down_pressed and not self.down_was_pressed and self.on_ground
         self.down_was_pressed = down_pressed
 
         if self.is_caged:
-            if keys[pygame.K_d]:
+            if right:
                 self.direction = 1
-            elif keys[pygame.K_a]:
+            elif left:
                 self.direction = 0
             self.velocity_x = 0
             self.is_shooting = False
@@ -467,10 +481,10 @@ class Player(pygame.sprite.Sprite):
             return
 
         # Hold S on the ground to duck
-        self.set_ducking(keys[pygame.K_s] and self.on_ground)
+        self.set_ducking(down_pressed and self.on_ground)
 
         # Coyote time & Jump buffering
-        jump_pressed = keys[pygame.K_w]
+        jump_pressed = keys[pygame.K_w] or keys[pygame.K_UP]
         if jump_pressed and not self.jump_was_pressed:
             self.jump_buffer_timer = 8
         self.jump_was_pressed = jump_pressed
@@ -494,20 +508,20 @@ class Player(pygame.sprite.Sprite):
         if not jump_pressed and self.velocity_y < -8:
             self.velocity_y *= 0.55
 
-        if keys[pygame.K_s] and self.velocity_y < 0:
+        if down_pressed and self.velocity_y < 0:
             self.velocity_y = -self.velocity_y
 
         if self.is_ducking:
             # Ducking: turn around in place and slide to a stop
-            if keys[pygame.K_d]: self.direction = 1
-            elif keys[pygame.K_a]: self.direction = 0
+            if right: self.direction = 1
+            elif left: self.direction = 0
             if self.velocity_x > 0: self.velocity_x -= 1
             elif self.velocity_x < 0: self.velocity_x += 1
-        elif keys[pygame.K_d]:
+        elif right:
             if self.velocity_x<0: self.velocity_x*=-1;
             elif self.velocity_x < self.run_speed: self.velocity_x += 1
             self.direction = 1
-        elif keys[pygame.K_a]:
+        elif left:
             if self.velocity_x>0: self.velocity_x*=-1;
             elif self.velocity_x > -self.run_speed: self.velocity_x -= 1
             self.direction = 0
@@ -565,16 +579,29 @@ class Player(pygame.sprite.Sprite):
         if getattr(G, "create_floating_text", None):
             G.create_floating_text(text, where, (255, 235, 140), duration=150)
 
-    def lose_armor(self, enemy):
-        """A nazar bead takes the hit and cracks: knocked back, then a short grace period."""
-        self.armor -= 1
-        nazar_crack(self.pin_position())
-        self.invulnerable_timer = 90
+    def knock_back(self, enemy, grace):
+        """Thrown away from the enemy; nothing hurts for `grace` ticks."""
+        self.invulnerable_timer = grace
         self.hurt_timer = 18
         away = 1 if self.base_player_rect.centerx >= enemy.rect.centerx else -1
         self.velocity_x = 8 * away
         self.velocity_y = -8
         self.on_ground = False
+
+    def take_enemy_hit(self, enemy):
+        """An enemy's hit costs its DAMAGE; the hero dies only when his health runs out."""
+        self.get_damage(enemy.DAMAGE)
+        if getattr(G, "create_floating_text", None):
+            G.create_floating_text(f"-{enemy.DAMAGE} can", (self.base_player_rect.centerx, self.rect.top - 8),
+                                   (255, 110, 100))
+        if self.health > 0:
+            self.knock_back(enemy, 90)
+
+    def lose_armor(self, enemy):
+        """A nazar bead takes the hit and cracks: knocked back, then a short grace period."""
+        self.armor -= 1
+        nazar_crack(self.pin_position())
+        self.knock_back(enemy, 90)
         if G.hurt_sound:
             G.hurt_sound.play()
         if G.game_level:
@@ -586,13 +613,13 @@ class Player(pygame.sprite.Sprite):
 
     def start_reload(self):
         self.is_reloading = True
-        self.reload_timer = pygame.time.get_ticks()
+        self.reload_timer = 0
 
     def check_reload(self):
         """Calculates ammo transfer from reserves to magazine after delay."""
         if self.is_reloading:
-            current_time = pygame.time.get_ticks()
-            if current_time - self.reload_timer >= self.reload_duration:
+            self.reload_timer += 1
+            if self.reload_timer >= self.reload_duration:
                 needed_ammo = self.max_ammo - self.current_ammo
 
                 if self.total_ammo >= needed_ammo:
@@ -747,8 +774,9 @@ class Player(pygame.sprite.Sprite):
                 if self.is_big:
                     self.shrink(enemy)
                     continue
-                self.get_damage(self.health)
-                break
+                self.take_enemy_hit(enemy)
+                if self.health <= 0:
+                    break
 
     def check_level_objects(self):
         if G.game_level is None or self.health <= 0:
@@ -782,6 +810,8 @@ class Player(pygame.sprite.Sprite):
                                            (255, 223, 91), duration=90)
 
     def reached_goal(self):
+        if any(enemy.is_boss for enemy in G.enemy_group):
+            return False  # beat the boss first
         goal = getattr(G.game_level, "goal", None)
         if goal and not getattr(G.game_level, "level_completed", False):
             if self.base_player_rect.colliderect(goal.rect):
@@ -797,6 +827,7 @@ class Player(pygame.sprite.Sprite):
 
     def respawn(self, feet):
         """Stand up again at a checkpoint: full health, same ammo, small, a short grace period.
+        It costs a few coins.
 
         The world keeps its state (defeated enemies stay defeated, collected
         coins stay collected), so dying costs only the way back.
@@ -820,6 +851,11 @@ class Player(pygame.sprite.Sprite):
         if G.ui is not None:
             G.ui.current_health = G.ui.maximum_health
         self.invulnerable_timer = 120
+        lost = min(DEATH_COST, game_stats["coins"])
+        if lost:
+            game_stats["coins"] -= lost
+            if getattr(G, "create_floating_text", None):
+                G.create_floating_text(f"-{lost} altın", (feet[0], feet[1] - 80), (255, 150, 90), duration=90)
         self.animate(restart=True)
 
     def update_death(self):

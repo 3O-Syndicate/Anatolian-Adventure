@@ -46,7 +46,9 @@ class Item(pygame.sprite.Sprite):
                 if type == "coin":
                     self.image = pygame.transform.rotozoom(self.image, 0, 1.2)
                 elif type == "health potion":
-                    self.image = pygame.transform.rotozoom(self.image, 0, 3.0)
+                    # the bottle without its empty margin, in sharp pixels
+                    self.image = pygame.transform.scale_by(
+                        self.image.subsurface(self.image.get_bounding_rect()), 2)
                 loaded = True
             except:
                 loaded = False

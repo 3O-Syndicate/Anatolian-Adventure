@@ -59,7 +59,7 @@ class LevelFilesTest(unittest.TestCase):
     def test_standing_objects_have_a_floor(self):
         for n, level in self.levels.items():
             for e in level["entities"]:
-                if e["type"] in ("goal", "checkpoint", "npc", "goblin", "tunnel"):
+                if e["type"] in ("goal", "checkpoint", "npc", "goblin", "boss", "tunnel"):
                     with self.subTest(level=n, entity=e):
                         self.assertTrue(solid(level, e["x"], e["y"] + 1))
 

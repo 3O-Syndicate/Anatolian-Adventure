@@ -61,7 +61,7 @@ OUTSIDE = (22, 24, 32)
 
 TABS = (("terrain", "Zemin"), ("decor", "Dekor"), ("entity", "Nesne"))
 ENTITY_LABELS = {
-    "player": "Oyuncu", "walker": "Kaz", "turtle": "Tosbağa", "goblin": "Goblin", "health": "Can",
+    "player": "Oyuncu", "walker": "Kaz", "turtle": "Tosbağa", "goblin": "Goblin", "boss": "Boss", "health": "Can",
     "coin": "Altın", "bead": "Boncuk", "tunnel": "Tünel", "checkpoint": "Kontrol", "goal": "Bitiş",
     "chest": "Sandık", "wallet": "Cüzdan", "hint": "İpucu", "npc": "Nasreddin Hoca (NPC)", "kimiz": "Kımız",
 }
@@ -94,6 +94,7 @@ class Art:
             "walker": (load_image("enemies/walker/walk/0.png"), "midbottom"),
             "turtle": (load_image("enemies/turtle/walk/0.png"), "midbottom"),
             "goblin": (load_image("enemies/goblin/walk/0.png"), "midbottom"),
+            "boss": (load_image("enemies/boss/stand/0.png"), "midbottom"),
             "health": (load_image("items/health.png"), "center"),
             "coin": (load_image("items/coin/0.png"), "center"),
             "bead": (load_image("items/bead/0.png"), "center"),
@@ -417,7 +418,7 @@ class Editor:
         entity = level_format.new_entity(kind, col, row)
         if kind == "tunnel":
             entity["pair"] = self.free_tunnel_pair()
-        if kind in ("walker", "turtle", "goblin") and old is not None and old["type"] == kind:
+        if kind in ("walker", "turtle", "goblin", "boss") and old is not None and old["type"] == kind:
             entity["dir"] = old["dir"]
         entities.append(entity)
         self.dirty = True

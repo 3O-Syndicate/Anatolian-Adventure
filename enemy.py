@@ -9,10 +9,11 @@ def resolve_enemy_collisions():
 
     Resolve each pair once, so sprite update order cannot reverse the same
     pair twice. Previous positions also detect enemies crossing in one frame.
+    The boss passes through the others, so nothing can turn his leap.
     """
     if G.player is not None and getattr(G.player, "is_caged", False):
         return
-    enemies = sorted(G.enemy_group, key=lambda enemy: enemy.previous_rect.centerx)
+    enemies = sorted((e for e in G.enemy_group if not e.is_boss), key=lambda enemy: enemy.previous_rect.centerx)
     for index, left in enumerate(enemies):
         for right in enemies[index + 1:]:
             if not left.alive() or not right.alive():
@@ -27,12 +28,12 @@ def resolve_enemy_collisions():
 
             if left.is_moving_shell or right.is_moving_shell:
                 if left.is_moving_shell and right.is_moving_shell:
-                    left.kill()
-                    right.kill()
+                    left.die()
+                    right.die()
                 elif left.is_moving_shell:
-                    right.kill()
+                    right.die()
                 else:
-                    left.kill()
+                    left.die()
                 continue
 
             if previous_gap >= 0:
@@ -52,9 +53,13 @@ def resolve_enemy_collisions():
 
 class WalkingEnemy(pygame.sprite.Sprite):
     is_moving_shell = False
+    is_boss = False
+    SCORE = 100
+    DAMAGE = 20  # health a hit costs the player, out of 100
     # game ticks per animation frame
     FRAME_TICKS = {"walker/walk": 8, "turtle/walk": 10, "turtle/shell": 1, "turtle/spin": 3,
-                   "goblin/walk": 9, "goblin/run": 5}
+                   "goblin/walk": 9, "goblin/run": 5,
+                   "boss/stand": 24, "boss/crouch": 6, "boss/leap": 1, "boss/dazed": 6}
 
     def __init__(self, pos, direction=-1):
         super().__init__(G.enemy_group, G.all_sprites_group)
@@ -88,22 +93,18 @@ class WalkingEnemy(pygame.sprite.Sprite):
         self.anim_ticks += 1
 
     def on_stomp(self, player):
-        from settings import game_stats
-        game_stats["score"] += 100
-        if getattr(G, "enemy_death_sound", None):
-            G.enemy_death_sound.play()
-        if getattr(G, "create_floating_text", None):
-            G.create_floating_text("+100", self.rect.center, (255, 220, 50))
-        self.puff()
-        self.kill()
+        self.die()
 
     def on_bullet_hit(self, bullet):
+        self.die()
+
+    def die(self):
         from settings import game_stats
-        game_stats["score"] += 100
+        game_stats["score"] += self.SCORE
         if getattr(G, "enemy_death_sound", None):
             G.enemy_death_sound.play()
         if getattr(G, "create_floating_text", None):
-            G.create_floating_text("+100", self.rect.center, (255, 220, 50))
+            G.create_floating_text(f"+{self.SCORE}", self.rect.center, (255, 220, 50))
         self.puff()
         self.kill()
 
@@ -114,7 +115,7 @@ class WalkingEnemy(pygame.sprite.Sprite):
             feathers(self.rect.center)
 
     def on_player_contact(self, player):
-        """Return whether a non-stomp contact should kill the player."""
+        """Return whether a non-stomp contact should hurt the player."""
         return True
 
     def update_player_grace(self, player):
@@ -273,6 +274,7 @@ class GoblinEnemy(WalkingEnemy):
     HEIGHT_RANGE = 2 * TILESIZE  # feet within this height difference count as "same level"
     HEALTH = 2
     SCORE = 150
+    DAMAGE = 25
     SIZE = (TILESIZE, 44)       # used when the artwork is missing
     HIT_FLASH = 8
 
@@ -280,7 +282,7 @@ class GoblinEnemy(WalkingEnemy):
         self.charging = False   # set first: the base __init__ picks the first frame
         self.hit_flash = 0
         super().__init__(pos, direction)
-        frames = (G.enemy_frames or {}).get("goblin/walk")
+        frames = (G.enemy_frames or {}).get(self.current_animation())
         size = frames[0][0].get_size() if frames else self.SIZE
         if not frames:
             self.image = pygame.Surface(size, pygame.SRCALPHA)
@@ -338,18 +340,6 @@ class GoblinEnemy(WalkingEnemy):
             return
         self.look_for_player()
         super().update()
-
-    def die(self):
-        from settings import game_stats
-        game_stats["score"] += self.SCORE
-        if getattr(G, "enemy_death_sound", None):
-            G.enemy_death_sound.play()
-        if getattr(G, "create_floating_text", None):
-            G.create_floating_text(f"+{self.SCORE}", self.rect.center, (255, 220, 50))
-        self.kill()
-
-    def on_stomp(self, player):
-        self.die()
 
     def on_bullet_hit(self, bullet):
         self.health -= 1

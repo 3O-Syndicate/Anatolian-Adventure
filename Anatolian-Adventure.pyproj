@@ -32,6 +32,15 @@
     <Content Include="effects\muzzle_flash\0.png" />
     <Content Include="effects\muzzle_flash\1.png" />
     <Content Include="effects\muzzle_flash\2.png" />
+    <Content Include="enemies\boss\crouch\0.png" />
+    <Content Include="enemies\boss\crouch\1.png" />
+    <Content Include="enemies\boss\dazed\0.png" />
+    <Content Include="enemies\boss\dazed\1.png" />
+    <Content Include="enemies\boss\dazed\2.png" />
+    <Content Include="enemies\boss\dazed\3.png" />
+    <Content Include="enemies\boss\leap\0.png" />
+    <Content Include="enemies\boss\stand\0.png" />
+    <Content Include="enemies\boss\stand\1.png" />
     <Content Include="enemies\goblin\run\0.png" />
     <Content Include="enemies\goblin\run\1.png" />
     <Content Include="enemies\goblin\run\2.png" />
@@ -128,6 +137,7 @@
     <Compile Include="art\pixelkit.py" />
     <Compile Include="art\props\props_sprite.py" />
     <Compile Include="assets.py" />
+    <Compile Include="boss.py" />
     <Compile Include="bullet.py" />
     <Compile Include="button.py" />
     <Compile Include="cage.py" />
@@ -157,6 +167,11 @@
     <Folder Include="effects\" />
     <Folder Include="effects\muzzle_flash" />
     <Folder Include="enemies\" />
+    <Folder Include="enemies\boss\" />
+    <Folder Include="enemies\boss\crouch" />
+    <Folder Include="enemies\boss\dazed" />
+    <Folder Include="enemies\boss\leap" />
+    <Folder Include="enemies\boss\stand" />
     <Folder Include="enemies\goblin\" />
     <Folder Include="enemies\goblin\run" />
     <Folder Include="enemies\goblin\walk" />

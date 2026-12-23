@@ -125,6 +125,22 @@ class SaveFileTest(unittest.TestCase):
         self.assertEqual(stats["powers"], ["big", "gun"])
         self.assertEqual(save.snapshot(stats)["powers"], ["big", "gun"])
 
+    def test_carried_items_round_trip_and_bad_counts(self):
+        progress = dict(PROGRESS, armor=2, acid=3)
+        self.assertTrue(save.write(progress, self.path))
+        self.assertEqual(save.load(self.path, level_exists), progress)
+        self.assert_rejected({"version": save.VERSION, **PROGRESS, "armor": -1})
+
+    def test_best_score(self):
+        self.assertEqual(save.best_score(self.path), 0)
+        self.assertTrue(save.record_score(500, self.path))
+        self.assertFalse(save.record_score(400, self.path))
+        save.clear(self.path)
+        self.assertEqual(save.best_score(self.path), 500, "outlives the save")
+        with open(self.path + ".best", "w") as f:
+            f.write("broken")
+        self.assertEqual(save.best_score(self.path), 0)
+
     def test_unknown_power(self):
         self.assert_rejected({"version": save.VERSION, **PROGRESS, "powers": ["fly"]})
 
