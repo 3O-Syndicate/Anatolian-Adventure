@@ -1365,7 +1365,7 @@
     {"type": "hint", "x": 90, "y": 17, "title": "Tünel girişi", "text": "Borunun üstüne çık ve [S] ile tünele gir."},
     {"type": "hint", "x": 114, "y": 17, "title": "Tosbağa", "text": "Tosbağanın üstüne zıpla, sonra kabuğunu tekmele."},
     {"type": "hint", "x": 140, "y": 17, "title": "Bölüm sonu", "text": "Son bayrağa dokununca bölüm biter."},
-    {"type": "hint", "x": 76, "y": 17, "title": "Altın boncuklar", "text": "Altın boncukları topla. Dede 33 tane istiyor."},
+    {"type": "hint", "x": 76, "y": 17, "title": "Altın boncuklar", "text": "Altın boncukları topla. Nasreddin Hoca 33 tane istiyor."},
     {"type": "hint", "x": 102, "y": 17, "title": "Goblin", "text": "Goblin seni görünce koşar. Onu durdurmak için üstüne zıpla."},
     {"type": "goblin", "x": 110, "y": 17, "dir": -1},
     {"type": "bead", "x": 79, "y": 15},

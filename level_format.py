@@ -25,7 +25,7 @@ A level is a dict:
                   hint           text: the tip shown on the sign
                   kimiz          power: one of POWERS ("big" grows the hero,
                                  "gun" gives him the shotgun)
-                npc is the old man who wants the 33 tesbih beads (one, at the end)
+                npc is Nasreddin Hoca, who wants the 33 tesbih beads (one, at the end)
 
 Old colour-mask levels (levels/<n>_mask.png) still load: they are converted
 with mask_to_level(). Convert one for good with:

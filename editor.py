@@ -63,7 +63,7 @@ TABS = (("terrain", "Zemin"), ("decor", "Dekor"), ("entity", "Nesne"))
 ENTITY_LABELS = {
     "player": "Oyuncu", "walker": "Kaz", "turtle": "Tosbağa", "goblin": "Goblin", "health": "Can",
     "coin": "Altın", "bead": "Boncuk", "tunnel": "Tünel", "checkpoint": "Kontrol", "goal": "Bitiş",
-    "chest": "Sandık", "wallet": "Cüzdan", "hint": "İpucu", "npc": "Dede (NPC)", "kimiz": "Kımız",
+    "chest": "Sandık", "wallet": "Cüzdan", "hint": "İpucu", "npc": "Nasreddin Hoca (NPC)", "kimiz": "Kımız",
 }
 ITEM_LABELS = {"acid": "Asit", "shotgun": "Tüfek", "armor": "Nazar"}
 POWER_LABELS = {"big": "Büyüme", "gun": "Tüfek"}
